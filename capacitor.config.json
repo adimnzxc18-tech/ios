@@ -1,0 +1,6 @@
+{
+  "appId": "com.demo.lgsimulator",
+  "appName": "LG Simulator",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
