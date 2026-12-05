@@ -1,0 +1,3216 @@
+g<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô Phỏng Máy Giặt & Máy Sấy Thông Minh</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Orbitron for LED Display -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
+            user-select: none;
+        }
+        .font-led {
+            font-family: 'Orbitron', monospace;
+        }
+        .washer-body {
+            background: linear-gradient(145deg, #f8fafc, #e2e8f0);
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25), inset 0 2px 4px rgba(255,255,255,0.9);
+            border: 2px solid #cbd5e1;
+            transition: background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+        }
+        .washer-body.chassis-black {
+            background: linear-gradient(145deg, #27272a 0%, #18181b 55%, #09090b 100%);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55), inset 0 1px 2px rgba(255,255,255,0.14);
+            border: 2px solid #3f3f46;
+        }
+        .washer-body.chassis-white {
+            background: linear-gradient(145deg, #ffffff 0%, #f8fafc 60%, #e2e8f0 100%);
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.22), inset 0 2px 4px rgba(255,255,255,0.95);
+            border: 2px solid #cbd5e1;
+        }
+        .control-panel-glass {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.15), 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .led-screen {
+            background: #05080f;
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.9), 0 0 0 1px #334155;
+        }
+        .led-glow-cyan {
+            text-shadow: 0 0 8px rgba(34, 211, 238, 0.7);
+        }
+        .led-glow-red {
+            text-shadow: 0 0 10px rgba(248, 113, 113, 0.9);
+        }
+        .glass-lid {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0%, rgba(148, 163, 184, 0.15) 50%, rgba(255, 255, 255, 0.25) 100%);
+            backdrop-filter: blur(1.5px);
+            border: 8px solid #334155;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3), inset 0 0 20px rgba(255,255,255,0.4);
+            transform-origin: top center;
+            transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease, border-color 0.3s ease;
+        }
+        .glass-lid.open {
+            transform: perspective(900px) rotateX(68deg) translateY(-15px) scale(0.92);
+            opacity: 0.75;
+            box-shadow: 0 25px 35px rgba(0,0,0,0.4);
+        }
+        .glass-lid.front-door {
+            border-width: 14px;
+            border-color: #1e293b;
+            box-shadow: 0 14px 30px rgba(0,0,0,0.45), inset 0 0 28px rgba(255,255,255,0.45), 0 0 0 3px #94a3b8;
+            transform-origin: left center;
+        }
+        .glass-lid.front-door.open {
+            transform: perspective(950px) rotateY(-64deg) translateX(-12px) scale(0.94);
+            opacity: 0.82;
+            box-shadow: 25px 15px 35px rgba(0,0,0,0.45);
+        }
+        .side-drawer-tray {
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+        }
+        .side-drawer-tray.pulled-out {
+            transform: translateX(-6px);
+            box-shadow: 0 12px 25px -5px rgba(2, 132, 199, 0.18), 0 0 0 2px #38bdf8;
+        }
+        .panel-btn {
+            transition: all 0.15s ease;
+        }
+        .panel-btn:active:not(:disabled) {
+            transform: scale(0.94);
+        }
+        @keyframes pipeFlow {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+        .pipe-flowing {
+            background: linear-gradient(90deg, #0284c7 0%, #38bdf8 50%, #e0f2fe 100%);
+            background-size: 200% 100%;
+            animation: pipeFlow 0.7s linear infinite;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col items-center justify-between p-2 sm:p-4 md:p-6">
+
+    <!-- Top Header, Machine Type Switcher & Simulation Controls -->
+    <header class="w-full max-w-7xl flex flex-wrap items-center justify-between gap-3 mb-4 bg-white/85 backdrop-blur-md px-4 py-3 rounded-2xl shadow-sm border border-slate-200">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-cyan-500 flex items-center justify-center text-white shadow-md">
+                <i id="header-machine-icon" class="fa-solid fa-soap text-lg"></i>
+            </div>
+            <div>
+                <h1 id="header-title" class="font-bold text-base sm:text-lg text-slate-900 leading-tight">LG AI DD™ Inverter 12kg (TX2312DT3O)</h1>
+                <p id="header-subtitle" class="text-[11px] text-slate-500">Máy giặt lồng đứng LG AI DD™ Inverter 12kg màu đen • TX2312DT3O</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shadow-inner gap-1">
+            <button onclick="switchMachineType('topload')" id="mode-topload" class="px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg bg-zinc-900 text-white shadow-sm flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-arrows-up-down"></i>
+                <span>LG Lồng đứng 12kg</span>
+            </button>
+            <button onclick="switchMachineType('frontload')" id="mode-frontload" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:bg-slate-200/70 flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-compact-disc"></i>
+                <span>LG Lồng ngang 2.0</span>
+            </button>
+            <button onclick="switchMachineType('dryer')" id="mode-dryer" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:bg-slate-200/70 flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-wind"></i>
+                <span>LG Máy sấy 12kg</span>
+            </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <button onclick="toggleMotorView()" id="btn-motor-view" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition" title="Mở góc nhìn xuyên thấu động cơ bên trong">
+                <i class="fa-solid fa-gears text-indigo-600"></i>
+                <span>Xem động cơ</span>
+            </button>
+
+            <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <span class="text-xs font-medium text-slate-500 px-2"><i class="fa-solid fa-forward-fast mr-1"></i>Tốc độ:</span>
+                <button onclick="setSimSpeed(1)" id="speed-1" class="speed-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-sky-600 text-white shadow-sm">1x</button>
+                <button onclick="setSimSpeed(5)" id="speed-5" class="speed-btn px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:bg-slate-200">5x</button>
+                <button onclick="setSimSpeed(20)" id="speed-20" class="speed-btn px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:bg-slate-200">20x</button>
+            </div>
+
+            <button onclick="toggleMute()" id="mute-btn" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition" title="Bật/Tắt âm thanh">
+                <i id="mute-icon" class="fa-solid fa-volume-high text-sm"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-5 items-start my-auto">
+
+        <!-- LEFT AREA (8 Columns on Desktop) -->
+        <div class="lg:col-span-8 flex flex-col md:flex-row items-center md:items-stretch justify-center gap-4">
+
+            <!-- SIDE DISPENSER & DRYER PANEL -->
+            <aside class="w-full max-w-[540px] md:w-56 shrink-0 flex flex-col justify-between bg-white/95 rounded-3xl p-4 shadow-md border border-slate-200 relative">
+                <div id="washer-side-panel">
+                    <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-flask"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-xs font-bold text-slate-800 leading-tight">Khay chất tẩy rửa</h2>
+                                <p class="text-[10px] text-slate-400">Ngăn kéo bên hông</p>
+                            </div>
+                        </div>
+                        <button onclick="toggleDrawer()" id="drawer-toggle-btn" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-semibold text-slate-600 border border-slate-200 transition" title="Kéo mở / Đóng khay">
+                            <i id="drawer-toggle-icon" class="fa-solid fa-up-right-from-square"></i>
+                        </button>
+                    </div>
+
+                    <div id="side-drawer-tray" class="side-drawer-tray bg-slate-50 rounded-2xl p-2.5 border border-slate-200 space-y-2.5">
+                        <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-xl p-2.5 border border-slate-700 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="text-[11px] font-bold text-cyan-300 flex items-center gap-1">
+                                        <i class="fa-solid fa-wand-magic-sparkles"></i> LG ezDispense™
+                                    </div>
+                                    <div class="text-[9px] text-slate-300">Tự động chia nước giặt theo tải</div>
+                                </div>
+                                <button onclick="toggleEzDispense()" id="btn-ezdispense" class="px-2 py-1 rounded-lg bg-cyan-500 text-slate-950 text-[10px] font-extrabold transition">
+                                    BẬT
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl p-2.5 border border-sky-100 shadow-sm">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-[11px] font-bold text-sky-800 flex items-center gap-1">
+                                    <span class="w-4 h-4 rounded bg-sky-600 text-white text-[9px] flex items-center justify-center font-bold">II</span>
+                                    Nước giặt chính
+                                </span>
+                                <span id="detergent-pct" class="text-[10px] font-bold text-sky-600">60%</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200 mb-2">
+                                <div id="detergent-level-bar" class="h-full bg-gradient-to-r from-sky-500 to-cyan-400 transition-all duration-300" style="width: 60%"></div>
+                            </div>
+                            <button onclick="refillDetergent()" class="w-full py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold rounded-lg shadow-sm transition flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-plus"></i> Châm nước giặt
+                            </button>
+                        </div>
+
+                        <div class="bg-white rounded-xl p-2.5 border border-purple-100 shadow-sm">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-[11px] font-bold text-purple-800 flex items-center gap-1">
+                                    <span class="w-4 h-4 rounded bg-purple-600 text-white text-[9px] flex items-center justify-center font-bold"><i class="fa-solid fa-fan text-[8px]"></i></span>
+                                    Nước xả vải
+                                </span>
+                                <span id="softener-pct" class="text-[10px] font-bold text-purple-600">50%</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200 mb-2">
+                                <div id="softener-level-bar" class="h-full bg-gradient-to-r from-purple-500 to-fuchsia-400 transition-all duration-300" style="width: 50%"></div>
+                            </div>
+                            <button onclick="refillSoftener()" class="w-full py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-semibold rounded-lg shadow-sm transition flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-plus"></i> Châm nước xả
+                            </button>
+                        </div>
+
+                        <div class="bg-white rounded-xl p-2.5 border border-amber-100 shadow-sm">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-[11px] font-bold text-amber-800 flex items-center gap-1">
+                                    <span class="w-4 h-4 rounded bg-amber-500 text-white text-[9px] flex items-center justify-center font-bold">I</span>
+                                    Ngăn giặt sơ
+                                </span>
+                                <span id="prewash-pct" class="text-[10px] font-bold text-amber-600">0%</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200 mb-2">
+                                <div id="prewash-level-bar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <button onclick="refillPrewash()" class="w-full py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-semibold rounded-lg shadow-sm transition flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-plus"></i> Thêm bột giặt sơ
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="dryer-side-panel" class="hidden">
+                    <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-temperature-arrow-up"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-xs font-bold text-slate-800 leading-tight">Hệ thống Bơm nhiệt</h2>
+                                <p class="text-[10px] text-slate-400">Ngưng tụ & Lọc xơ vải</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 rounded-2xl p-2.5 border border-slate-200 space-y-2.5">
+                        <div class="bg-white rounded-xl p-2.5 border border-sky-100 shadow-sm">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-[11px] font-bold text-sky-800 flex items-center gap-1">
+                                    <i class="fa-solid fa-droplet text-sky-500"></i>
+                                    Bình nước ngưng tụ
+                                </span>
+                                <span id="condenser-pct" class="text-[10px] font-bold text-sky-600">15%</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200 mb-2">
+                                <div id="condenser-level-bar" class="h-full bg-gradient-to-r from-sky-500 to-blue-400 transition-all duration-300" style="width: 15%"></div>
+                            </div>
+                            <button onclick="emptyCondenserTank()" class="w-full py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold rounded-lg shadow-sm transition flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-faucet"></i> Đổ bình nước ngưng
+                            </button>
+                        </div>
+
+                        <div class="bg-white rounded-xl p-2.5 border border-orange-100 shadow-sm">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-[11px] font-bold text-orange-800 flex items-center gap-1">
+                                    <i class="fa-solid fa-filter text-orange-500"></i>
+                                    Lưới lọc xơ vải
+                                </span>
+                                <span id="lint-pct" class="text-[10px] font-bold text-orange-600">10%</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200 mb-2">
+                                <div id="lint-level-bar" class="h-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all duration-300" style="width: 10%"></div>
+                            </div>
+                            <button onclick="cleanLintFilter()" class="w-full py-1.5 bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold rounded-lg shadow-sm transition flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-broom"></i> Vệ sinh lưới lọc
+                            </button>
+                        </div>
+
+                        <div class="bg-white rounded-xl p-2 border border-emerald-100 shadow-sm">
+                            <button onclick="loadWetClothes()" class="w-full py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold rounded-lg transition flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-shirt"></i> Nạp mẻ đồ ướt mới
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Feed Pipe Indicator & Cord / Water Controls -->
+                <div class="mt-3 pt-2.5 border-t border-slate-100 space-y-2">
+                    <div>
+                        <div class="flex items-center justify-between text-[10px] text-slate-500 mb-1">
+                            <span id="dispenser-pipe-label">Đường dẫn vào lồng:</span>
+                            <span id="dispenser-flow-status" class="font-semibold text-slate-600">Đang đóng van</span>
+                        </div>
+                        <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden p-0.5 flex items-center">
+                            <div id="dispenser-pipe-bar" class="w-full h-full rounded-full bg-slate-300 transition-all"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-1.5 pt-1">
+                        <button onclick="toggleWaterValve()" id="btn-water-valve" class="py-1.5 px-2 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[10px] font-bold flex items-center justify-center gap-1 transition">
+                            <i class="fa-solid fa-faucet"></i>
+                            <span id="lbl-water-valve">Khóa nước</span>
+                        </button>
+                        <button onclick="simulateUnplugCord()" id="btn-unplug-cord" class="py-1.5 px-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold flex items-center justify-center gap-1 transition">
+                            <i class="fa-solid fa-plug-circle-xmark"></i>
+                            <span id="lbl-unplug-cord">Rút dây điện</span>
+                        </button>
+                        <button onclick="toggleLidSwitchBypass()" id="btn-lid-bypass" class="col-span-2 py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[10px] font-bold flex items-center justify-center gap-1 transition" title="Cắm vật/chốt vào công tắc nắp để máy vẫn chạy khi mở nắp">
+                            <i class="fa-solid fa-key"></i>
+                            <span id="lbl-lid-bypass">Cắm chốt nắp: Chưa cắm</span>
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- MAIN WASHER CHASSIS -->
+            <div id="washer-chassis" class="washer-body chassis-black w-full max-w-[520px] rounded-[2.2rem] p-4 sm:p-5 flex flex-col justify-between relative will-change-transform">
+
+                <div class="flex items-center justify-between mb-2 px-2">
+                    <div class="flex items-center gap-2">
+                        <span id="chassis-brand" class="font-extrabold tracking-wider text-zinc-100 text-sm">LG AI DD™</span>
+                        <span id="chassis-cap" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-800 text-cyan-300 border border-zinc-700">12.0 KG • TX2312DT3O</span>
+                    </div>
+                    <button onclick="toggleMotorView()" id="chassis-view-tag" class="text-[10px] font-semibold text-zinc-200 hover:text-cyan-300 bg-zinc-800/90 hover:bg-zinc-700 px-2.5 py-0.5 rounded-full border border-zinc-700 transition cursor-pointer">
+                        <i class="fa-solid fa-eye mr-1 text-cyan-400"></i>Góc nhìn trên xuống
+                    </button>
+                </div>
+
+                <!-- DRUM & DOOR/LID CONTAINER -->
+                <div class="relative w-full aspect-square max-w-[360px] mx-auto my-1.5 flex items-center justify-center">
+                    <div id="outer-tub-rim" class="w-full h-full rounded-full bg-gradient-to-b from-slate-300 to-slate-400 p-3 sm:p-4 shadow-inner border-4 border-slate-200 relative flex items-center justify-center transition-colors duration-300">
+                        <div class="absolute top-3 left-1/2 -translate-x-1/2 w-16 h-5 bg-slate-700 rounded-b-xl z-10 flex items-center justify-center shadow-md border-x border-b border-slate-500">
+                            <div class="w-10 h-1.5 bg-slate-900 rounded-full"></div>
+                        </div>
+
+                        <div class="w-full h-full rounded-full overflow-hidden relative bg-slate-800 shadow-[inset_0_10px_25px_rgba(0,0,0,0.85)]">
+                            <canvas id="drumCanvas" class="w-full h-full block"></canvas>
+                        </div>
+
+                        <div id="glass-lid" onclick="toggleLid()" class="glass-lid absolute inset-1 rounded-full z-20 cursor-pointer flex flex-col items-center justify-between p-5" title="Bấm để Đóng/Mở cửa máy giặt">
+                            <div id="lid-hinge-bar" class="w-24 h-2 bg-slate-700/80 rounded-full transition-all"></div>
+                            <div id="lid-center-badge" class="px-3 py-1.5 rounded-full bg-slate-900/65 text-white text-xs font-medium backdrop-blur-md border border-white/20 flex items-center gap-1.5 shadow-lg transition">
+                                <i id="lid-center-icon" class="fa-solid fa-hand-pointer text-cyan-300"></i>
+                                <span id="lid-center-text">Bấm để mở nắp</span>
+                            </div>
+                            <div id="lid-handle-bar" class="w-28 h-3 bg-gradient-to-r from-slate-700 via-slate-500 to-slate-700 rounded-full shadow-md border border-slate-400/50 transition-all"></div>
+                        </div>
+
+                        <div id="xray-hud-badge" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-slate-900/85 text-amber-300 text-[10px] font-mono border border-amber-500/40 shadow-lg flex items-center gap-2 pointer-events-none whitespace-nowrap">
+                            <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                            <span id="xray-hud-text">DIRECT DRIVE INVERTER • 0W</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Door & Clothes Quick Action Bar -->
+                <div class="flex flex-wrap items-center justify-center gap-2 mt-2 mb-3">
+                    <button onclick="toggleLid()" id="btn-toggle-lid" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-300 shadow-sm flex items-center gap-1.5 transition">
+                        <i id="btn-lid-icon" class="fa-solid fa-door-open text-sky-600"></i>
+                        <span id="btn-lid-text">Mở nắp máy</span>
+                    </button>
+                    <button onclick="addClothes()" id="btn-add-clothes" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-shirt"></i>
+                        <span>Thêm đồ (+1.5 kg)</span>
+                    </button>
+                    <button onclick="addBlanket()" id="btn-add-blanket" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-bed"></i>
+                        <span>Thêm chăn mền (+3.0 kg)</span>
+                    </button>
+                    <button onclick="removeClothes()" id="btn-remove-clothes" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-basket-shopping"></i>
+                        <span>Lấy bớt đồ</span>
+                    </button>
+                </div>
+
+                <!-- ELECTRONIC CONTROL PANEL -->
+                <div class="control-panel-glass rounded-3xl p-3.5 sm:p-4 text-slate-200 border border-slate-700">
+                    <div class="grid grid-cols-12 gap-2 sm:gap-3 items-center mb-3">
+                        <div class="col-span-3 sm:col-span-2 flex flex-col items-center">
+                            <button onclick="togglePower()" id="btn-power" class="panel-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-slate-800 border-2 border-slate-600 flex items-center justify-center text-slate-400 hover:text-white shadow-lg">
+                                <i class="fa-solid fa-power-off text-lg sm:text-xl"></i>
+                            </button>
+                            <span class="text-[10px] font-semibold text-slate-400 mt-1 uppercase tracking-wider">Nguồn</span>
+                        </div>
+
+                        <div class="col-span-6 sm:col-span-8 led-screen rounded-2xl p-2.5 sm:p-3 flex flex-col justify-between min-h-[82px] relative overflow-hidden">
+                            <div id="led-off-mask" class="absolute inset-0 bg-[#05080f] z-10 flex items-center justify-center">
+                                <span class="text-slate-800 text-xs font-led tracking-widest">OFF</span>
+                            </div>
+
+                            <div class="flex items-center justify-between text-[10px] sm:text-xs border-b border-slate-800/80 pb-1">
+                                <div class="flex items-center gap-2">
+                                    <span id="led-lock" class="text-slate-600 transition" title="Khóa cửa an toàn">
+                                        <i class="fa-solid fa-lock"></i>
+                                    </span>
+                                    <span id="led-lid-open" class="text-slate-600 transition" title="Trạng thái cửa">
+                                        <i class="fa-solid fa-door-open"></i>
+                                    </span>
+                                    <span id="led-soap" class="text-slate-600 transition" title="Nước giặt">
+                                        <i class="fa-solid fa-flask"></i>
+                                    </span>
+                                    <span id="led-temp-badge" class="hidden text-rose-400 font-led text-[10px]">
+                                        <i class="fa-solid fa-temperature-half"></i> <span id="led-temp-val">40°C</span>
+                                    </span>
+                                </div>
+                                <div id="led-weight" class="font-led text-amber-400 text-[11px]">
+                                    4.5 KG
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between my-auto pt-1">
+                                <div>
+                                    <div id="led-stage-label" class="text-[11px] sm:text-xs font-bold text-cyan-400 uppercase tracking-wide">
+                                        SẴN SÀNG
+                                    </div>
+                                    <div id="led-program-name" class="text-[10px] text-slate-400 truncate max-w-[115px] sm:max-w-[165px]">
+                                        Giặt thường
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <span id="led-time" class="font-led text-2xl sm:text-3xl font-extrabold text-cyan-300 led-glow-cyan tracking-wider">
+                                        45
+                                    </span>
+                                    <span id="led-unit" class="text-[10px] text-cyan-500 font-semibold ml-0.5">phút</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-span-3 sm:col-span-2 flex flex-col items-center">
+                            <button onclick="toggleStartPause()" id="btn-start" class="panel-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-slate-800 border-2 border-slate-600 flex items-center justify-center text-slate-400 shadow-lg">
+                                <i id="start-icon" class="fa-solid fa-play text-lg sm:text-xl ml-0.5"></i>
+                            </button>
+                            <span id="start-label" class="text-[10px] font-semibold text-slate-400 mt-1 uppercase tracking-wider">Khởi động</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5 flex justify-between">
+                            <span>Chương trình giặt (Program)</span>
+                            <span id="program-hint" class="text-cyan-400 font-normal">Tối ưu đồ hỗn hợp</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5" id="program-buttons"></div>
+                    </div>
+
+                    <div class="mb-3 pt-2 border-t border-slate-800/80">
+                        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5 flex justify-between items-center">
+                            <span>Công nghệ làm sạch & LG ThinQ™</span>
+                            <span id="ai-motion-badge" class="text-[10px] text-emerald-400 font-semibold">AI DD™: Sẵn sàng</span>
+                        </div>
+                        <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                            <button onclick="cycleTopLoadWashTech()" id="btn-turbowash" class="panel-btn py-1.5 px-1 rounded-xl bg-slate-800/90 border border-slate-700 text-[10px] font-semibold text-slate-300 flex flex-col items-center justify-center gap-0.5">
+                                <i class="fa-solid fa-jet-fighter-up text-xs text-cyan-400"></i>
+                                <span id="lbl-turbowash">WF+TD+Jet</span>
+                            </button>
+                            <button onclick="toggleSteamPlus()" id="btn-steam" class="panel-btn py-1.5 px-1 rounded-xl bg-slate-800/90 border border-slate-700 text-[10px] font-semibold text-slate-300 flex flex-col items-center justify-center gap-0.5">
+                                <i class="fa-solid fa-cloud-sun text-xs text-rose-400"></i>
+                                <span>Steam+™</span>
+                            </button>
+                            <button onclick="togglePreWashOption()" id="btn-prewash-opt" class="panel-btn py-1.5 px-1 rounded-xl bg-slate-800/90 border border-slate-700 text-[10px] font-semibold text-slate-300 flex flex-col items-center justify-center gap-0.5">
+                                <i class="fa-solid fa-soap text-xs text-amber-400"></i>
+                                <span>Giặt sơ</span>
+                            </button>
+                            <button onclick="toggleIntensiveOption()" id="btn-intensive-opt" class="panel-btn py-1.5 px-1 rounded-xl bg-slate-800/90 border border-slate-700 text-[10px] font-semibold text-slate-300 flex flex-col items-center justify-center gap-0.5">
+                                <i class="fa-solid fa-fire-flame-simple text-xs text-orange-400"></i>
+                                <span>Giặt kỹ</span>
+                            </button>
+                            <button onclick="toggleCreaseCare()" id="btn-crease-opt" class="panel-btn py-1.5 px-1 rounded-xl bg-slate-800/90 border border-slate-700 text-[10px] font-semibold text-slate-300 flex flex-col items-center justify-center gap-0.5">
+                                <i class="fa-solid fa-wind text-xs text-teal-400"></i>
+                                <span>Chống nhăn</span>
+                            </button>
+                            <button onclick="triggerAddItem()" id="btn-add-item" class="panel-btn py-1.5 px-1 rounded-xl bg-slate-800/90 border border-slate-700 text-[10px] font-semibold text-slate-300 flex flex-col items-center justify-center gap-0.5">
+                                <i class="fa-solid fa-shirt text-xs text-emerald-400"></i>
+                                <span>Thêm đồ</span>
+                            </button>
+                            <button onclick="cycleDelayEnd()" id="btn-delay" class="panel-btn py-1.5 px-1 rounded-xl bg-slate-800/90 border border-slate-700 text-[10px] font-semibold text-slate-300 flex flex-col items-center justify-center gap-0.5">
+                                <i class="fa-solid fa-clock text-xs text-amber-400"></i>
+                                <span id="lbl-delay">Hẹn giờ</span>
+                            </button>
+                            <button onclick="toggleChildLock()" id="btn-child-lock" class="panel-btn py-1.5 px-1 rounded-xl bg-slate-800/90 border border-slate-700 text-[10px] font-semibold text-slate-300 flex flex-col items-center justify-center gap-0.5">
+                                <i class="fa-solid fa-child-reaching text-xs text-purple-400"></i>
+                                <span>Khóa trẻ em</span>
+                            </button>
+                            <button onclick="runSmartDiagnosis()" id="btn-diagnosis" class="col-span-2 sm:col-span-2 panel-btn py-1.5 px-1 rounded-xl bg-slate-800/90 border border-slate-700 text-[10px] font-semibold text-slate-300 flex flex-col items-center justify-center gap-0.5">
+                                <i class="fa-solid fa-stethoscope text-xs text-sky-400"></i>
+                                <span>Smart Diagnosis™</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-800">
+                        <button onclick="cycleWaterOrTemp()" class="param-btn panel-btn bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 rounded-xl p-2 flex flex-col items-center">
+                            <span id="lbl-param-1" class="text-[10px] text-slate-400">Mức nước</span>
+                            <span id="val-param-1" class="text-xs font-bold text-cyan-300 mt-0.5">Tự động</span>
+                        </button>
+                        <button onclick="cycleWashTime()" class="param-btn panel-btn bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 rounded-xl p-2 flex flex-col items-center">
+                            <span id="lbl-param-2" class="text-[10px] text-slate-400">Giặt (phút)</span>
+                            <span id="val-wash" class="text-xs font-bold text-cyan-300 mt-0.5">15 phút</span>
+                        </button>
+                        <button onclick="cycleRinseCount()" class="param-btn panel-btn bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 rounded-xl p-2 flex flex-col items-center">
+                            <span id="lbl-param-3" class="text-[10px] text-slate-400">Số lần xả</span>
+                            <span id="val-rinse" class="text-xs font-bold text-cyan-300 mt-0.5">2 lần</span>
+                        </button>
+                        <button onclick="cycleSpinSpeed()" class="param-btn panel-btn bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 rounded-xl p-2 flex flex-col items-center">
+                            <span id="lbl-param-4" class="text-[10px] text-slate-400">Tốc độ vắt</span>
+                            <span id="val-spin" class="text-xs font-bold text-cyan-300 mt-0.5">800 RPM</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR (4 Columns on Desktop) -->
+        <div class="lg:col-span-4 flex flex-col gap-4">
+            <div id="status-banner" class="hidden rounded-2xl p-4 border shadow-sm transition-all">
+                <div class="flex items-start gap-3">
+                    <div id="banner-icon" class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg"></div>
+                    <div class="flex-1">
+                        <h3 id="banner-title" class="font-bold text-sm"></h3>
+                        <p id="banner-desc" class="text-xs mt-0.5 leading-relaxed"></p>
+                    </div>
+                    <button onclick="dismissBanner()" class="text-xs opacity-60 hover:opacity-100"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 id="stepper-heading" class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-diagram-project text-sky-600"></i>
+                        Tiến trình chu trình giặt
+                    </h2>
+                    <span id="overall-progress-pct" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0%</span>
+                </div>
+
+                <div class="relative flex items-center justify-between mb-3">
+                    <div class="absolute left-4 right-4 top-4 h-1 bg-slate-200 -z-0 rounded-full">
+                        <div id="stepper-line" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+
+                    <div class="step-item relative z-10 flex flex-col items-center" data-step="FILL">
+                        <div id="step-icon-0" class="step-circle w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs font-bold border-2 border-white shadow">
+                            <i class="fa-solid fa-faucet-drip"></i>
+                        </div>
+                        <span id="step-label-0" class="text-[11px] font-semibold text-slate-600 mt-1.5">Cấp nước</span>
+                    </div>
+
+                    <div class="step-item relative z-10 flex flex-col items-center" data-step="WASH">
+                        <div id="step-icon-1" class="step-circle w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs font-bold border-2 border-white shadow">
+                            <i class="fa-solid fa-rotate"></i>
+                        </div>
+                        <span id="step-label-1" class="text-[11px] font-semibold text-slate-600 mt-1.5">Giặt</span>
+                    </div>
+
+                    <div class="step-item relative z-10 flex flex-col items-center" data-step="RINSE">
+                        <div id="step-icon-2" class="step-circle w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs font-bold border-2 border-white shadow">
+                            <i class="fa-solid fa-water"></i>
+                        </div>
+                        <span id="step-label-2" class="text-[11px] font-semibold text-slate-600 mt-1.5">Xả</span>
+                    </div>
+
+                    <div class="step-item relative z-10 flex flex-col items-center" data-step="SPIN">
+                        <div id="step-icon-3" class="step-circle w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs font-bold border-2 border-white shadow">
+                            <i class="fa-solid fa-hurricane"></i>
+                        </div>
+                        <span id="step-label-3" class="text-[11px] font-semibold text-slate-600 mt-1.5">Vắt</span>
+                    </div>
+
+                    <div class="step-item relative z-10 flex flex-col items-center" data-step="DONE">
+                        <div id="step-icon-4" class="step-circle w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs font-bold border-2 border-white shadow">
+                            <i class="fa-solid fa-check"></i>
+                        </div>
+                        <span id="step-label-4" class="text-[11px] font-semibold text-slate-600 mt-1.5">Xong</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 flex items-center justify-between text-xs gap-2">
+                    <span class="text-slate-500 shrink-0">Hoạt động:</span>
+                    <span id="detailed-activity" class="font-semibold text-slate-800 text-right truncate">Máy đang tắt</span>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
+                <h2 class="font-bold text-sm text-slate-800 mb-3.5 flex items-center gap-2">
+                    <i class="fa-solid fa-gauge-high text-emerald-600"></i>
+                    Thông số vận hành thời gian thực
+                </h2>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div id="stat-card-1" class="bg-sky-50/70 rounded-xl p-3 border border-sky-100">
+                        <div id="stat-card-1-header" class="flex items-center justify-between text-xs text-sky-800 mb-1">
+                            <span>Mực nước lồng</span>
+                            <i class="fa-solid fa-droplet text-sky-500"></i>
+                        </div>
+                        <div class="text-xl font-bold text-sky-950 font-led" id="stat-water-pct">0%</div>
+                        <div id="stat-water-bar-bg" class="w-full h-1.5 bg-sky-200 rounded-full mt-2 overflow-hidden">
+                            <div id="stat-water-bar" class="h-full bg-sky-500 transition-all duration-200" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-indigo-50/70 rounded-xl p-3 border border-indigo-100">
+                        <div class="flex items-center justify-between text-xs text-indigo-800 mb-1">
+                            <span id="stat-card-2-title">Tốc độ quay</span>
+                            <i class="fa-solid fa-fan text-indigo-500"></i>
+                        </div>
+                        <div class="text-xl font-bold text-indigo-950 font-led"><span id="stat-rpm">0</span> <span class="text-xs font-sans font-normal">RPM</span></div>
+                        <div class="text-[11px] text-indigo-700 mt-1 truncate" id="stat-direction">Đứng yên</div>
+                    </div>
+
+                    <div class="bg-amber-50/70 rounded-xl p-3 border border-amber-100">
+                        <div class="flex items-center justify-between text-xs text-amber-800 mb-1">
+                            <span>Khối lượng đồ</span>
+                            <i class="fa-solid fa-weight-hanging text-amber-500"></i>
+                        </div>
+                        <div class="text-xl font-bold text-amber-950 font-led"><span id="stat-weight">4.5</span> <span class="text-xs font-sans font-normal">kg</span></div>
+                        <div class="text-[11px] text-amber-700 mt-1" id="stat-load-status">Mức tải tiêu chuẩn</div>
+                    </div>
+
+                    <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-100">
+                        <div class="flex items-center justify-between text-xs text-emerald-800 mb-1">
+                            <span>Tiêu thụ ước tính</span>
+                            <i class="fa-solid fa-bolt text-emerald-500"></i>
+                        </div>
+                        <div id="stat-water-used-row" class="text-sm font-bold text-emerald-950 mt-0.5">
+                            <span id="stat-water-used">0.0</span> Lít nước
+                        </div>
+                        <div class="text-sm font-bold text-emerald-800">
+                            <span id="stat-power-used">0.00</span> kWh điện
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 id="info-card-title" class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info text-amber-500"></i>
+                        Đặc điểm cơ chế hoạt động
+                    </h2>
+                    <button onclick="toggleMotorView()" id="card-motor-shortcut" class="text-[11px] font-semibold text-indigo-600 hover:underline">
+                        Mở X-Ray động cơ →
+                    </button>
+                </div>
+                <p id="mode-mechanism-desc" class="text-xs text-slate-600 leading-relaxed">
+                    <b>Lồng đứng (Top Load):</b> Sử dụng mâm giặt TurboDrum 6 cánh dưới đáy tạo dòng nước xoáy đa chiều đảo trộn quần áo ngập trong nước. Tốc độ vắt tối đa 800 RPM.
+                </p>
+
+                <div id="motor-diagnostics-box" class="hidden mt-3 pt-3 border-t border-slate-100 space-y-2.5">
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-slate-900 text-slate-100 rounded-xl p-2 border border-slate-700">
+                            <div class="text-[9px] text-slate-400 uppercase">Công suất</div>
+                            <div id="diag-watts" class="font-led text-xs font-bold text-amber-400 mt-0.5">0 W</div>
+                        </div>
+                        <div class="bg-slate-900 text-slate-100 rounded-xl p-2 border border-slate-700">
+                            <div class="text-[9px] text-slate-400 uppercase">Tần số Inverter</div>
+                            <div id="diag-hz" class="font-led text-xs font-bold text-cyan-400 mt-0.5">0 Hz</div>
+                        </div>
+                        <div class="bg-slate-900 text-slate-100 rounded-xl p-2 border border-slate-700">
+                            <div class="text-[9px] text-slate-400 uppercase">Nhiệt động cơ</div>
+                            <div id="diag-motor-temp" class="font-led text-xs font-bold text-rose-400 mt-0.5">28°C</div>
+                        </div>
+                    </div>
+                    <div id="component-legend-list" class="bg-slate-900/95 text-slate-200 rounded-xl p-2.5 border border-slate-800 text-[11px] space-y-1"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        class WasherAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.waterNode = null;
+                this.waterGain = null;
+                this.motorOsc = null;
+                this.motorGain = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playBeep(freq = 1046.5, duration = 0.08, type = 'sine', vol = 0.12) {
+                if (this.muted) return;
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            }
+
+            playPowerOn() {
+                if (this.muted) return;
+                [523.25, 659.25, 783.99, 1046.50].forEach((n, i) => {
+                    setTimeout(() => this.playBeep(n, 0.14, 'triangle', 0.14), i * 85);
+                });
+            }
+
+            playPowerOff() {
+                if (this.muted) return;
+                [783.99, 659.25, 523.25].forEach((n, i) => {
+                    setTimeout(() => this.playBeep(n, 0.14, 'triangle', 0.12), i * 90);
+                });
+            }
+
+            playError() {
+                if (this.muted) return;
+                [0, 180, 360].forEach(delay => {
+                    setTimeout(() => this.playBeep(320, 0.12, 'sawtooth', 0.15), delay);
+                });
+            }
+
+            playFinishMelody() {
+                if (this.muted) return;
+                const melody = [
+                    { f: 659.25, d: 0.18, t: 0 },
+                    { f: 783.99, d: 0.18, t: 180 },
+                    { f: 1046.50, d: 0.25, t: 360 },
+                    { f: 880.00, d: 0.18, t: 620 },
+                    { f: 1046.50, d: 0.45, t: 820 }
+                ];
+                melody.forEach(m => {
+                    setTimeout(() => this.playBeep(m.f, m.d, 'sine', 0.16), m.t);
+                });
+            }
+
+            playSmartDiagnosisTone() {
+                if (this.muted) return;
+                const freqs = [1450, 1850, 1620, 2100, 1450, 1980, 1720, 2250, 1550, 2050];
+                freqs.forEach((f, idx) => {
+                    setTimeout(() => this.playBeep(f, 0.065, 'square', 0.09), idx * 75);
+                });
+            }
+
+            setWaterSound(active) {
+                if (this.muted || !active) {
+                    if (this.waterGain && this.ctx) {
+                        this.waterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+                    }
+                    return;
+                }
+                this.init();
+                if (!this.waterNode) {
+                    const bufferSize = this.ctx.sampleRate * 2;
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+                    this.waterNode = this.ctx.createBufferSource();
+                    this.waterNode.buffer = buffer;
+                    this.waterNode.loop = true;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.value = 950;
+                    filter.Q.value = 0.8;
+
+                    this.waterGain = this.ctx.createGain();
+                    this.waterGain.gain.value = 0;
+
+                    this.waterNode.connect(filter);
+                    filter.connect(this.waterGain);
+                    this.waterGain.connect(this.ctx.destination);
+                    this.waterNode.start();
+                }
+                this.waterGain.gain.setTargetAtTime(0.06, this.ctx.currentTime, 0.15);
+            }
+
+            setMotorSound(rpm) {
+                if (this.muted || rpm <= 5) {
+                    if (this.motorGain && this.ctx) {
+                        this.motorGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+                    }
+                    return;
+                }
+                this.init();
+                if (!this.motorOsc) {
+                    this.motorOsc = this.ctx.createOscillator();
+                    this.motorOsc.type = 'triangle';
+                    this.motorGain = this.ctx.createGain();
+                    this.motorGain.gain.value = 0;
+                    this.motorOsc.connect(this.motorGain);
+                    this.motorGain.connect(this.ctx.destination);
+                    this.motorOsc.start();
+                }
+                const freq = 55 + Math.min(265, (rpm / 1400) * 260);
+                const vol = Math.min(0.085, 0.02 + (rpm / 1400) * 0.065);
+                this.motorOsc.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.1);
+                this.motorGain.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.1);
+            }
+
+            stopAll() {
+                this.setWaterSound(false);
+                this.setMotorSound(0);
+            }
+        }
+
+        const audio = new WasherAudio();
+
+        const TOP_LOAD_PROGRAMS = {
+            normal:   { name: 'Giặt thường', hint: 'Tối ưu đồ hỗn hợp hàng ngày', param1: 3, wash: 15, rinse: 2, spin: 2 },
+            quick:    { name: 'Giặt nhanh', hint: 'Đồ ít bẩn, tiết kiệm thời gian', param1: 1, wash: 5,  rinse: 1, spin: 1 },
+            heavy:    { name: 'Chăn mền', hint: 'Lực xoáy mạnh, ngâm kỹ (tối đa 10 lần xả)', param1: 2, wash: 20, rinse: 3, spin: 2 },
+            delicate: { name: 'Đồ tinh xảo', hint: 'Đảo nhẹ nhàng bảo vệ sợi vải', param1: 1, wash: 10, rinse: 2, spin: 0 },
+            tubclean: { name: 'Vệ sinh lồng', hint: 'Khử khuẩn lồng giặt không tải', param1: 2, wash: 15, rinse: 2, spin: 2 },
+            spinonly: { name: 'Chỉ vắt', hint: 'Xả nước và vắt khô nhanh', param1: 0, wash: 0,  rinse: 0, spin: 2 }
+        };
+
+        const FRONT_LOAD_PROGRAMS = {
+            cotton:   { name: 'Đồ Cotton', hint: 'Giặt sạch sâu quần áo cotton', param1: 2, wash: 20, rinse: 2, spin: 2 },
+            quick15:  { name: 'Giặt nhanh 15\'', hint: 'Giặt cấp tốc đồ mặc nhẹ', param1: 0, wash: 5,  rinse: 1, spin: 1 },
+            mixed:    { name: 'Đồ hỗn hợp', hint: 'Chăm sóc đa dạng chất liệu vải', param1: 2, wash: 15, rinse: 2, spin: 2 },
+            wool:     { name: 'Đồ len / Mỏng', hint: 'Nhào lộn dịu nhẹ chống co rút', param1: 1, wash: 10, rinse: 2, spin: 0 },
+            steam:    { name: 'Giặt hơi nước', hint: 'Nước nóng 60°C diệt khuẩn 99.9%', param1: 3, wash: 20, rinse: 3, spin: 2 },
+            tubclean: { name: 'Vệ sinh lồng', hint: 'Khử trùng lồng ngang ở 60°C', param1: 3, wash: 15, rinse: 2, spin: 2 }
+        };
+
+        const DRYER_PROGRAMS = {
+            cotton_dry: { name: 'Sấy Cotton', hint: 'Sấy khô hoàn toàn để cất tủ', param1: 2, wash: 20, rinse: 1, spin: 1 },
+            mixed_dry:  { name: 'Sấy hỗn hợp', hint: 'Cân bằng nhiệt cho vải pha', param1: 1, wash: 15, rinse: 1, spin: 1 },
+            delicate_dry:{ name: 'Sấy đồ mỏng', hint: 'Nhiệt thấp 45°C bảo vệ sợi len/lụa', param1: 0, wash: 15, rinse: 0, spin: 2 },
+            quick30:    { name: 'Sấy nhanh 30\'', hint: 'Sấy gấp ít đồ mặc ngay', param1: 2, wash: 5,  rinse: 2, spin: 0 },
+            bulky:      { name: 'Sấy chăn mền', hint: 'Đảo chiều liên tục chống xoắn rối', param1: 2, wash: 20, rinse: 1, spin: 1 },
+            refresh:    { name: 'Chống nhăn', hint: 'Thổi khí ấm làm phẳng & khử mùi', param1: 0, wash: 5,  rinse: 0, spin: 2 }
+        };
+
+        const WATER_LEVELS = [
+            { label: 'Thấp', targetPct: 35, liters: 28 },
+            { label: 'Trung bình', targetPct: 60, liters: 45 },
+            { label: 'Cao', targetPct: 88, liters: 65 },
+            { label: 'Tự động', targetPct: 55, liters: 42 }
+        ];
+
+        const WATER_TEMPS = [
+            { label: 'Nước lạnh', tempC: 25, targetPct: 28 },
+            { label: '30°C', tempC: 30, targetPct: 30 },
+            { label: '40°C', tempC: 40, targetPct: 32 },
+            { label: '60°C', tempC: 60, targetPct: 34 }
+        ];
+
+        const DRY_LEVELS = [
+            { label: 'Sấy là ủi', targetMoisture: 15 },
+            { label: 'Sấy tiêu chuẩn', targetMoisture: 5 },
+            { label: 'Sấy kỹ cất tủ', targetMoisture: 0 }
+        ];
+
+        const DRY_TEMPS = [
+            { label: '45°C (Nhẹ)', tempC: 45 },
+            { label: '55°C (Vừa)', tempC: 55 },
+            { label: '65°C (Cao)', tempC: 65 }
+        ];
+
+        const ANTI_CREASE_OPTS = [
+            { label: 'Tắt', extraSec: 0 },
+            { label: '30 phút', extraSec: 5 },
+            { label: '60 phút', extraSec: 8 }
+        ];
+
+        const MAX_RINSE_COUNT = 10;
+        const WASH_TIMES = [5, 10, 15, 20];
+        const RINSE_COUNTS = [1, 2, 3, 4, 5, 6, 8, 10];
+
+        const TOP_SPIN_SPEEDS = [
+            { label: '450 RPM', rpm: 450 },
+            { label: '650 RPM', rpm: 650 },
+            { label: '800 RPM', rpm: 800 }
+        ];
+
+        const FRONT_SPIN_SPEEDS = [
+            { label: '800 RPM', rpm: 800 },
+            { label: '1000 RPM', rpm: 1000 },
+            { label: '1400 RPM', rpm: 1400 }
+        ];
+
+        const state = {
+            machineType: 'topload',
+            showMotorView: false,
+            powerOn: false,
+            resumeOnPowerRestore: false,
+            waterValveLocked: false,
+            lidSwitchBypass: false,
+            running: false,
+            paused: false,
+            lidOpen: false,
+            lidLocked: false,
+            drawerPulled: false,
+            simSpeed: 1,
+
+            clothes: [],
+            weightKg: 4.5,
+            maxWeightKg: 12.0,
+            detergentPct: 60,
+            softenerPct: 50,
+            prewashPct: 0,
+
+            moisturePct: 75,
+            condenserPct: 15,
+            lintPct: 10,
+            drumTempC: 28,
+
+            programKey: 'normal',
+            param1Idx: 3,
+            washIdx: 2,
+            rinseIdx: 1,
+            spinIdx: 2,
+
+            ezDispense: true,
+            topWashTech: 'all',
+            turboWash: true,
+            steamPlus: false,
+            preWashOpt: false,
+            intensiveOpt: false,
+            creaseCare: false,
+            childLock: false,
+            delayHours: 0,
+            detectedFabric: 'Vải hỗn hợp chuẩn',
+            active6Motion: 'Đảo chiều tiêu chuẩn',
+
+            phase: 'IDLE',
+            errorCode: null,
+            currentRinseNum: 1,
+            phaseElapsedSec: 0,
+            phaseTotalSec: 0,
+            totalCycleSec: 0,
+            elapsedCycleSec: 0,
+
+            waterLevelPct: 0,
+            sudsLevel: 0,
+            drumAngle: 0,
+            pulsatorAngle: 0,
+            waterSwirlAngle: 0,
+            currentRpm: 0,
+            spinDir: 1,
+            waterUsedLiters: 0,
+            powerUsedKwh: 0,
+            motorTempC: 28,
+            instantWatts: 0
+        };
+
+        const GARMENT_PALETTE = [
+            { color: '#ef4444', accent: '#fca5a5', label: 'Áo thun đỏ' },
+            { color: '#3b82f6', accent: '#93c5fd', label: 'Quần jean xanh' },
+            { color: '#10b981', accent: '#6ee7b7', label: 'Áo sơ mi lục' },
+            { color: '#f59e0b', accent: '#fcd34d', label: 'Khăn vàng' },
+            { color: '#8b5cf6', accent: '#c4b5fd', label: 'Áo len tím' },
+            { color: '#ec4899', accent: '#f9a8d4', label: 'Váy hồng' },
+            { color: '#f8fafc', accent: '#cbd5e1', label: 'Áo trắng' },
+            { color: '#06b6d4', accent: '#67e8f9', label: 'Áo thể thao' }
+        ];
+
+        function initClothes(count = 6) {
+            state.clothes = [];
+            for (let i = 0; i < count; i++) {
+                addGarmentVisual(i);
+            }
+            recalcWeight();
+        }
+
+        function addGarmentVisual(seed = Math.random() * 100, opts = {}) {
+            const palette = opts.palette || GARMENT_PALETTE[state.clothes.length % GARMENT_PALETTE.length];
+            const angle = (state.clothes.length * 1.1) + (Math.random() * 0.5);
+            const radius = 35 + Math.random() * 65;
+            state.clothes.push({
+                id: Date.now() + Math.random(),
+                color: palette.color,
+                accent: palette.accent,
+                weight: opts.weight || 0.75,
+                isBlanket: !!opts.isBlanket,
+                angle: angle,
+                radius: radius,
+                size: opts.isBlanket ? (34 + Math.random() * 6) : (23 + Math.random() * 9),
+                rot: Math.random() * Math.PI * 2,
+                shapeSeed: seed,
+                fx: (Math.random() - 0.5) * 0.7,
+                fy: 0.35 + Math.random() * 0.35,
+                vx: 0,
+                vy: 0,
+                liftedBy: -1
+            });
+        }
+
+        function recalcWeight() {
+            const sum = state.clothes.reduce((acc, item) => acc + (item.weight || 0.75), 0);
+            state.weightKg = +sum.toFixed(1);
+        }
+
+        function getProgramsMap() {
+            if (state.machineType === 'topload') return TOP_LOAD_PROGRAMS;
+            if (state.machineType === 'frontload') return FRONT_LOAD_PROGRAMS;
+            return DRYER_PROGRAMS;
+        }
+
+        function getSpinSpeedsList() {
+            if (state.machineType === 'topload') return TOP_SPIN_SPEEDS;
+            if (state.machineType === 'frontload') return FRONT_SPIN_SPEEDS;
+            return ANTI_CREASE_OPTS;
+        }
+
+        function switchMachineType(type) {
+            if (state.machineType === type) return;
+            audio.playBeep(1150, 0.08);
+            audio.stopAll();
+
+            state.machineType = type;
+            state.lidOpen = false;
+            state.lidLocked = false;
+            state.errorCode = null;
+            state.resumeOnPowerRestore = false;
+            state.waterLevelPct = 0;
+            state.sudsLevel = 0;
+            dismissBanner();
+
+            if (type === 'topload') {
+                state.maxWeightKg = 12.0;
+                state.programKey = 'normal';
+                state.param1Idx = 3;
+                state.washIdx = 2;
+                state.rinseIdx = 1;
+                state.spinIdx = 2;
+            } else if (type === 'frontload') {
+                state.maxWeightKg = 12.0;
+                state.programKey = 'cotton';
+                state.param1Idx = 2;
+                state.washIdx = 2;
+                state.rinseIdx = 1;
+                state.spinIdx = 2;
+            } else {
+                state.maxWeightKg = 12.0;
+                state.programKey = 'cotton_dry';
+                state.param1Idx = 2;
+                state.washIdx = 2;
+                state.rinseIdx = 1;
+                state.spinIdx = 1;
+                state.moisturePct = 75;
+                state.drumTempC = 28;
+            }
+
+            state.clothes.forEach((c, idx) => {
+                c.fx = ((idx % 4) - 1.5) * 0.28;
+                c.fy = 0.45 + (idx % 3) * 0.12;
+                c.vx = 0;
+                c.vy = 0;
+                c.liftedBy = -1;
+            });
+
+            resetCycleState();
+            renderProgramButtons();
+            updateUI();
+        }
+
+        function toggleMotorView() {
+            state.showMotorView = !state.showMotorView;
+            audio.playBeep(state.showMotorView ? 1280 : 920, 0.08);
+            updateUI();
+        }
+
+        function renderProgramButtons() {
+            const container = document.getElementById('program-buttons');
+            const progs = getProgramsMap();
+            container.innerHTML = Object.entries(progs).map(([key, cfg]) => `
+                <button onclick="selectProgram('${key}')" data-prog="${key}" class="prog-btn panel-btn py-2 px-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-medium text-left flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-slate-600 indicator shrink-0"></span>
+                    <span class="truncate">${cfg.name}</span>
+                </button>
+            `).join('');
+        }
+
+        function toggleMute() {
+            audio.muted = !audio.muted;
+            const icon = document.getElementById('mute-icon');
+            if (audio.muted) {
+                audio.stopAll();
+                icon.className = 'fa-solid fa-volume-xmark text-rose-500 text-sm';
+            } else {
+                icon.className = 'fa-solid fa-volume-high text-sm';
+                audio.playBeep(980, 0.06);
+            }
+        }
+
+        function setSimSpeed(speed) {
+            state.simSpeed = speed;
+            audio.playBeep(1100, 0.05);
+            document.querySelectorAll('.speed-btn').forEach(btn => {
+                btn.className = 'speed-btn px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:bg-slate-200 transition';
+            });
+            const activeBtn = document.getElementById(`speed-${speed}`);
+            if (activeBtn) {
+                activeBtn.className = 'speed-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-sky-600 text-white shadow-sm transition';
+            }
+        }
+
+        function toggleDrawer() {
+            state.drawerPulled = !state.drawerPulled;
+            audio.playBeep(880, 0.06);
+            const tray = document.getElementById('side-drawer-tray');
+            const icon = document.getElementById('drawer-toggle-icon');
+            if (state.drawerPulled) {
+                tray.classList.add('pulled-out');
+                icon.className = 'fa-solid fa-arrow-right-to-bracket text-sky-600';
+            } else {
+                tray.classList.remove('pulled-out');
+                icon.className = 'fa-solid fa-up-right-from-square';
+            }
+        }
+
+        function checkChildLockBlocked() {
+            if (state.childLock) {
+                audio.playError();
+                showBanner('warn', 'Khóa trẻ em (Child Lock CL) đang bật!', 'Bảng điều khiển đang bị khóa. Hãy bấm nút "Khóa trẻ em" trên bảng điều khiển để mở khóa.');
+                return true;
+            }
+            return false;
+        }
+
+        function toggleWaterValve() {
+            state.waterValveLocked = !state.waterValveLocked;
+            audio.playBeep(state.waterValveLocked ? 740 : 1120, 0.07);
+            if (!state.waterValveLocked && state.errorCode === 'IE') {
+                state.errorCode = null;
+                dismissBanner();
+                showBanner('info', 'Đã mở khóa van cấp nước', 'Nguồn nước đã sẵn sàng cấp trở lại vào lồng giặt.');
+            } else if (state.waterValveLocked) {
+                showBanner('warn', 'Đã khóa van cấp nước', 'Đường nước vào máy đã bị khóa. Nếu máy đang cấp nước sẽ báo lỗi IE.');
+            } else {
+                showBanner('info', 'Đã mở khóa van cấp nước', 'Đường nước vào máy đã hoạt động bình thường.');
+            }
+            updateUI();
+        }
+
+        function toggleLidSwitchBypass() {
+            state.lidSwitchBypass = !state.lidSwitchBypass;
+            audio.playBeep(state.lidSwitchBypass ? 1320 : 840, 0.08);
+            if (state.lidSwitchBypass) {
+                if (state.errorCode === 'dE') {
+                    state.errorCode = null;
+                    dismissBanner();
+                }
+                showBanner('warn', 'Đã cắm chốt vào công tắc nắp kiểm tra!', 'Cảnh báo an toàn: Máy sẽ bỏ qua trạng thái mở nắp/cửa và vận hành ngay cả khi nắp đang mở.');
+            } else {
+                showBanner('info', 'Đã rút chốt nắp kiểm tra', 'Công tắc an toàn nắp/cửa đã trở lại hoạt động bình thường.');
+            }
+            updateUI();
+        }
+
+        function simulateUnplugCord() {
+            // If cord is unplugged and saved resume state exists, re-plugging restores power and continues washing automatically
+            if (!state.powerOn && state.resumeOnPowerRestore) {
+                state.powerOn = true;
+                state.running = true;
+                state.paused = false;
+                state.lidLocked = true;
+                state.errorCode = null;
+                state.resumeOnPowerRestore = false;
+                audio.playPowerOn();
+                showBanner('success', 'Đã cắm lại dây điện • Có điện trở lại!', 'Động cơ không bị hỏng và máy đang tự động giặt tiếp chu trình.');
+                updateUI();
+                return;
+            }
+
+            const wasRunningCycle = state.powerOn && (state.running || (state.phase !== 'IDLE' && state.phase !== 'DONE')) && !state.errorCode;
+            state.powerOn = false;
+            state.resumeOnPowerRestore = wasRunningCycle;
+            state.running = false;
+            state.paused = false;
+            state.lidLocked = false;
+            state.currentRpm = 0;
+            audio.stopAll();
+            audio.playPowerOff();
+
+            const chassis = document.getElementById('washer-chassis');
+            if (chassis) chassis.style.transform = '';
+
+            if (wasRunningCycle) {
+                showBanner(
+                    'info',
+                    'Đã rút dây điện đột ngột (Không hỏng động cơ)',
+                    'Máy mất điện và dừng ngay lập tức, động cơ nguyên vẹn không bị hỏng. Bấm "Cắm lại dây điện" hoặc nút Nguồn để có điện lại và giặt tiếp.'
+                );
+            } else {
+                showBanner('info', 'Đã rút dây điện', 'Dây nguồn đã được rút. Bấm "Cắm lại dây điện" hoặc nút Nguồn để cấp điện lại.');
+            }
+            updateUI();
+        }
+
+        function toggleEzDispense() {
+            state.ezDispense = !state.ezDispense;
+            audio.playBeep(state.ezDispense ? 1220 : 880, 0.07);
+            showBanner('info',
+                state.ezDispense ? 'Đã bật LG ezDispense™' : 'Đã tắt LG ezDispense™',
+                state.ezDispense
+                    ? 'Hệ thống sẽ tự động tính toán lượng nước giặt & nước xả chính xác theo khối lượng quần áo (kg).'
+                    : 'Chuyển sang chế độ phân bổ lượng nước giặt cố định theo chu trình.'
+            );
+            updateUI();
+        }
+
+        function toggleTurboWash() {
+            if (!state.powerOn || checkChildLockBlocked()) return;
+            if (state.machineType === 'dryer') {
+                showBanner('info', 'Tính năng dành cho máy giặt', 'TurboWash™ 360 chỉ áp dụng trên máy giặt LG AI DD™.');
+                return;
+            }
+            if (state.running && !state.paused) {
+                showBanner('warn', 'Đang vận hành', 'Hãy tạm dừng chu trình trước khi bật/tắt TurboWash™.');
+                return;
+            }
+            state.turboWash = !state.turboWash;
+            audio.playBeep(state.turboWash ? 1280 : 920, 0.07);
+            resetCycleState();
+            updateUI();
+        }
+
+        function cycleTopLoadWashTech() {
+            if (!state.powerOn || checkChildLockBlocked()) return;
+            if (state.machineType !== 'topload') {
+                toggleTurboWash();
+                return;
+            }
+            if (state.running && !state.paused) {
+                showBanner('warn', 'Đang vận hành', 'Hãy tạm dừng chu trình trước khi đổi cơ chế WaveForce / TurboDrum / JetSpray.');
+                return;
+            }
+            const order = ['all', 'waveforce', 'turbodrum', 'jetspray', 'off'];
+            const next = order[(order.indexOf(state.topWashTech) + 1) % order.length];
+            state.topWashTech = next;
+            state.turboWash = next !== 'off';
+            audio.playBeep(1240, 0.07);
+
+            const infoMap = {
+                all: ['WaveForce + TurboDrum + JetSpray', 'Kết hợp đồng thời dòng nước xoáy WaveForce, mâm đảo ngược chiều TurboDrum và vòi phun JetSpray.'],
+                waveforce: ['Cơ chế WaveForce™', 'Tạo luồng nước xoáy cực mạnh đưa dòng nước luân chuyển khắp thành lồng giặt.'],
+                turbodrum: ['Cơ chế TurboDrum™', 'Lồng giặt và mâm giặt quay ngược chiều nhau giúp gỡ rối và nhào trộn quần áo sâu hơn.'],
+                jetspray: ['Cơ chế JetSpray™', 'Vòi phun nước áp lực cao trực tiếp từ trên xuống giúp thấm đều nước giặt và xả sạch xà phòng nhanh.'],
+                off: ['Tắt tăng cường dòng chảy', 'Chạy chế độ đảo tiêu chuẩn không dùng phun tuần hoàn.']
+            };
+            const [t, d] = infoMap[next];
+            showBanner('info', `Lồng đứng TX2312DT3O: ${t}`, d);
+            resetCycleState();
+            updateUI();
+        }
+
+        function toggleSteamPlus() {
+            if (!state.powerOn || checkChildLockBlocked()) return;
+            if (state.machineType === 'dryer') {
+                showBanner('info', 'Tính năng dành cho máy giặt', 'Steam+™ Giặt hơi nước chỉ áp dụng trên máy giặt LG.');
+                return;
+            }
+            if (state.running && !state.paused) {
+                showBanner('warn', 'Đang vận hành', 'Hãy tạm dừng chu trình trước khi bật/tắt Steam+™.');
+                return;
+            }
+            state.steamPlus = !state.steamPlus;
+            audio.playBeep(state.steamPlus ? 1320 : 920, 0.07);
+            resetCycleState();
+            updateUI();
+        }
+
+        function togglePreWashOption() {
+            if (!state.powerOn || checkChildLockBlocked()) return;
+            if (state.machineType === 'dryer') return;
+            if (state.running && !state.paused) {
+                showBanner('warn', 'Đang vận hành', 'Hãy tạm dừng chu trình trước khi bật/tắt Giặt sơ (Pre-Wash).');
+                return;
+            }
+            state.preWashOpt = !state.preWashOpt;
+            if (state.preWashOpt && state.prewashPct === 0) {
+                state.prewashPct = 40;
+            }
+            audio.playBeep(state.preWashOpt ? 1240 : 900, 0.07);
+            resetCycleState();
+            updateUI();
+        }
+
+        function toggleIntensiveOption() {
+            if (!state.powerOn || checkChildLockBlocked()) return;
+            if (state.machineType === 'dryer') return;
+            if (state.running && !state.paused) {
+                showBanner('warn', 'Đang vận hành', 'Hãy tạm dừng chu trình trước khi bật/tắt Giặt kỹ (Intensive).');
+                return;
+            }
+            state.intensiveOpt = !state.intensiveOpt;
+            audio.playBeep(state.intensiveOpt ? 1260 : 900, 0.07);
+            resetCycleState();
+            updateUI();
+        }
+
+        function toggleCreaseCare() {
+            if (!state.powerOn || checkChildLockBlocked()) return;
+            if (state.machineType === 'dryer') return;
+            if (state.running && !state.paused) {
+                showBanner('warn', 'Đang vận hành', 'Hãy tạm dừng chu trình trước khi bật/tắt Chống nhăn (Crease Care).');
+                return;
+            }
+            state.creaseCare = !state.creaseCare;
+            audio.playBeep(state.creaseCare ? 1290 : 900, 0.07);
+            resetCycleState();
+            updateUI();
+        }
+
+        function cycleWaterOrTemp() {
+            if (!state.powerOn || checkChildLockBlocked() || (state.running && !state.paused)) return;
+            audio.playBeep(980, 0.05);
+            const maxLen = state.machineType === 'topload'
+                ? WATER_LEVELS.length
+                : (state.machineType === 'frontload' ? WATER_TEMPS.length : DRY_LEVELS.length);
+            state.param1Idx = (state.param1Idx + 1) % maxLen;
+            resetCycleState();
+            updateUI();
+        }
+
+        function cycleWashTime() {
+            if (!state.powerOn || checkChildLockBlocked() || (state.running && !state.paused)) return;
+            audio.playBeep(980, 0.05);
+            state.washIdx = (state.washIdx + 1) % WASH_TIMES.length;
+            resetCycleState();
+            updateUI();
+        }
+
+        function cycleRinseCount() {
+            if (!state.powerOn || checkChildLockBlocked() || (state.running && !state.paused)) return;
+            audio.playBeep(980, 0.05);
+            const maxLen = state.machineType === 'dryer' ? DRY_TEMPS.length : RINSE_COUNTS.length;
+            state.rinseIdx = (state.rinseIdx + 1) % maxLen;
+            resetCycleState();
+            updateUI();
+        }
+
+        function cycleSpinSpeed() {
+            if (!state.powerOn || checkChildLockBlocked() || (state.running && !state.paused)) return;
+            audio.playBeep(980, 0.05);
+            const list = getSpinSpeedsList();
+            state.spinIdx = (state.spinIdx + 1) % list.length;
+            resetCycleState();
+            updateUI();
+        }
+
+        function toggleStartPause() {
+            if (!state.powerOn) {
+                showBanner('info', 'Máy đang tắt nguồn', 'Hãy bấm nút NGUỒN (Power) màu trắng bên trái để bật máy.');
+                return;
+            }
+            if (checkChildLockBlocked()) return;
+
+            if (state.lidOpen && !state.lidSwitchBypass) {
+                state.errorCode = 'dE';
+                audio.playError();
+                showBanner('error', 'Lỗi dE - Cửa máy chưa đóng!', (state.machineType === 'frontload' || state.machineType === 'dryer')
+                    ? 'Vui lòng đóng chặt cửa kính tròn phía trước rồi bấm Khởi động lại.'
+                    : 'Vui lòng đậy nắp kính phía trên rồi bấm Khởi động lại.');
+                updateUI();
+                return;
+            }
+
+            if (state.weightKg > state.maxWeightKg) {
+                state.errorCode = 'UE';
+                audio.playError();
+                showBanner('error', 'Lỗi UE - Quá tải quần áo!', `Khối lượng hiện tại (${state.weightKg} kg) vượt quá giới hạn ${state.maxWeightKg} kg.`);
+                updateUI();
+                return;
+            }
+
+            if (state.machineType === 'dryer') {
+                if (state.condenserPct >= 95) {
+                    state.errorCode = 'E6';
+                    audio.playError();
+                    showBanner('error', 'Lỗi E6 - Đầy bình nước ngưng tụ!', 'Bình chứa nước ngưng đã đầy. Hãy bấm "Đổ bình nước ngưng" ở khay bên hông.');
+                    updateUI();
+                    return;
+                }
+                if (state.lintPct >= 95) {
+                    state.errorCode = 'CL';
+                    audio.playError();
+                    showBanner('error', 'Cảnh báo CL - Lưới lọc xơ vải bị nghẽn!', 'Hãy bấm "Vệ sinh lưới lọc" ở khay bên hông để đảm bảo luồng khí nóng.');
+                    updateUI();
+                    return;
+                }
+            }
+
+            if (!state.running) {
+                if (state.phase === 'DONE' || state.phase === 'IDLE') {
+                    state.running = true;
+                    state.paused = false;
+                    state.lidLocked = true;
+                    state.errorCode = null;
+                    state.resumeOnPowerRestore = false;
+                    dismissBanner();
+                    audio.playBeep(1240, 0.09);
+                    startCycle();
+                }
+            } else {
+                state.paused = !state.paused;
+                audio.playBeep(state.paused ? 820 : 1180, 0.08);
+                if (state.paused) {
+                    audio.stopAll();
+                    if (state.waterLevelPct < 15 && state.currentRpm < 30) {
+                        state.lidLocked = false;
+                    }
+                    showBanner('info', 'Đã tạm dừng chu trình', 'Bạn có thể bấm Tiếp tục để chạy tiếp hoặc mở cửa thêm đồ nếu mực nước thấp.');
+                } else {
+                    state.lidLocked = true;
+                    state.errorCode = null;
+                    dismissBanner();
+                }
+            }
+            updateUI();
+        }
+
+        function togglePower() {
+            const shouldAutoResume = !state.powerOn && state.resumeOnPowerRestore;
+            state.powerOn = !state.powerOn;
+            if (state.powerOn) {
+                audio.playPowerOn();
+                state.errorCode = null;
+                dismissBanner();
+                if (shouldAutoResume) {
+                    state.running = true;
+                    state.paused = false;
+                    state.lidLocked = true;
+                    state.resumeOnPowerRestore = false;
+                    showBanner('success', 'Có điện trở lại • Tiếp tục giặt!', 'Máy tự động chạy tiếp chu trình đang dang dở, động cơ hoạt động bình thường.');
+                }
+            } else {
+                audio.playPowerOff();
+                state.resumeOnPowerRestore = false;
+                resetCycleState();
+                state.errorCode = null;
+                state.childLock = false;
+                dismissBanner();
+            }
+            updateUI();
+        }
+
+        function selectProgram(key) {
+            if (!state.powerOn || checkChildLockBlocked()) return;
+            if (state.running && !state.paused) {
+                showBanner('warn', 'Đang vận hành', 'Vui lòng bấm Tạm dừng trước khi đổi chương trình.');
+                return;
+            }
+            const progs = getProgramsMap();
+            const cfg = progs[key];
+            if (!cfg) return;
+
+            audio.playBeep(1046.5, 0.06);
+            state.programKey = key;
+            state.param1Idx = cfg.param1;
+            state.washIdx = WASH_TIMES.indexOf(cfg.wash) !== -1 ? WASH_TIMES.indexOf(cfg.wash) : 2;
+            const cappedRinse = Math.min(MAX_RINSE_COUNT, cfg.rinse || 1);
+            const foundRinseIdx = RINSE_COUNTS.indexOf(cappedRinse);
+            state.rinseIdx = foundRinseIdx !== -1 ? foundRinseIdx : Math.max(0, RINSE_COUNTS.length - 1);
+            state.spinIdx = cfg.spin;
+            state.errorCode = null;
+            dismissBanner();
+            resetCycleState();
+            updateUI();
+        }
+
+        function toggleLid() {
+            if (state.lidLocked && state.running && !state.paused && !state.lidSwitchBypass) {
+                audio.playError();
+                showBanner('error', 'Cửa đang khóa an toàn!', 'Không thể mở cửa khi lồng đang quay hoặc mực nước bên trong đang cao. Hãy bấm Tạm dừng trước.');
+                return;
+            }
+            if (!state.lidOpen && state.waterLevelPct > 20 && !state.lidSwitchBypass) {
+                audio.playError();
+                showBanner('warn', 'Mực nước trong lồng đang cao', 'Hãy xả bớt nước trước khi mở cửa lồng ngang để tránh tràn nước.');
+                return;
+            }
+            state.lidOpen = !state.lidOpen;
+            audio.playBeep(state.lidOpen ? 760 : 960, 0.07);
+            if (!state.lidOpen && state.errorCode === 'dE') {
+                state.errorCode = null;
+                dismissBanner();
+            }
+            updateUI();
+        }
+
+        function removeClothes() {
+            if (!state.lidOpen) {
+                audio.playError();
+                showBanner('warn', 'Cửa máy đang đóng', 'Vui lòng mở cửa máy trước khi lấy bớt quần áo ra ngoài.');
+                return;
+            }
+            if (state.clothes.length === 0) {
+                showBanner('info', 'Lồng đang trống', 'Không còn quần áo nào trong lồng.');
+                return;
+            }
+            state.clothes.pop();
+            recalcWeight();
+            audio.playBeep(820, 0.06);
+            if (state.weightKg <= state.maxWeightKg && state.errorCode === 'UE') {
+                state.errorCode = null;
+                dismissBanner();
+            }
+            updateUI();
+        }
+
+        function triggerAddItem() {
+            if (!state.powerOn || checkChildLockBlocked()) return;
+            if (state.running && !state.paused) {
+                state.paused = true;
+                audio.stopAll();
+            }
+            if (state.waterLevelPct > 20) {
+                state.waterLevelPct = 14;
+            }
+            state.lidLocked = false;
+            state.lidOpen = true;
+            audio.playBeep(1120, 0.08);
+            showBanner('info', 'Chế độ Thêm đồ (Add Item) sẵn sàng', 'Máy đã tạm dừng, hạ mực nước an toàn và mở cửa. Hãy bấm "Thêm đồ (+1.5 kg)" rồi đóng cửa & bấm Tiếp tục.');
+            updateUI();
+        }
+
+        function cycleDelayEnd() {
+            if (!state.powerOn || checkChildLockBlocked()) return;
+            const steps = [0, 3, 6, 9, 12, 19];
+            const idx = steps.indexOf(state.delayHours);
+            state.delayHours = steps[(idx + 1) % steps.length];
+            audio.playBeep(980, 0.06);
+            updateUI();
+        }
+
+        function toggleChildLock() {
+            if (!state.powerOn) return;
+            state.childLock = !state.childLock;
+            audio.playBeep(state.childLock ? 1350 : 780, 0.08);
+            showBanner('info',
+                state.childLock ? 'Đã kích hoạt Khóa trẻ em (CL)' : 'Đã tắt Khóa trẻ em',
+                state.childLock ? 'Toàn bộ phím chức năng đã được khóa an toàn.' : 'Các phím điều khiển đã hoạt động bình thường trở lại.'
+            );
+            updateUI();
+        }
+
+        function runSmartDiagnosis() {
+            if (!state.powerOn) {
+                showBanner('info', 'Máy đang tắt nguồn', 'Hãy bật nguồn trước khi chạy LG Smart Diagnosis™.');
+                return;
+            }
+            audio.playSmartDiagnosisTone();
+            const issues = [];
+            if (state.waterValveLocked) issues.push('Van cấp nước đang khóa');
+            if (state.weightKg > state.maxWeightKg) issues.push(`Quá tải (${state.weightKg}kg > ${state.maxWeightKg}kg)`);
+            if (state.machineType === 'dryer' && state.condenserPct > 85) issues.push('Bình nước ngưng gần đầy');
+            if (state.machineType === 'dryer' && state.lintPct > 85) issues.push('Lưới lọc xơ vải cần vệ sinh');
+            if (state.machineType !== 'dryer' && state.detergentPct < 10) issues.push('Khay nước giặt chính sắp hết');
+
+            if (issues.length === 0) {
+                showBanner('success', 'LG Smart Diagnosis™: Hệ thống hoàn hảo (Mã 00)', 'Động cơ Inverter Direct Drive, cảm biến AI DD™, van cấp nước và bơm xả đều hoạt động bình thường.');
+            } else {
+                showBanner('warn', 'LG Smart Diagnosis™ phát hiện lưu ý:', issues.join(' • '));
+            }
+        }
+
+        function refillDetergent() {
+            state.detergentPct = Math.min(100, state.detergentPct + 40);
+            audio.playBeep(1020, 0.06);
+            updateUI();
+        }
+
+        function refillSoftener() {
+            state.softenerPct = Math.min(100, state.softenerPct + 40);
+            audio.playBeep(1060, 0.06);
+            updateUI();
+        }
+
+        function refillPrewash() {
+            state.prewashPct = Math.min(100, state.prewashPct + 50);
+            audio.playBeep(990, 0.06);
+            updateUI();
+        }
+
+        function emptyCondenserTank() {
+            state.condenserPct = 0;
+            if (state.errorCode === 'E6') {
+                state.errorCode = null;
+                dismissBanner();
+            }
+            audio.playBeep(1100, 0.07);
+            showBanner('success', 'Đã đổ sạch bình nước ngưng tụ', 'Bình chứa đã sẵn sàng cho chu trình sấy bơm nhiệt tiếp theo.');
+            updateUI();
+        }
+
+        function cleanLintFilter() {
+            state.lintPct = 0;
+            if (state.errorCode === 'CL') {
+                state.errorCode = null;
+                dismissBanner();
+            }
+            audio.playBeep(1140, 0.07);
+            showBanner('success', 'Đã vệ sinh lưới lọc xơ vải', 'Luồng khí tuần hoàn đạt hiệu suất tối ưu.');
+            updateUI();
+        }
+
+        function loadWetClothes() {
+            if (state.clothes.length === 0) initClothes(6);
+            state.moisturePct = 80;
+            audio.playBeep(960, 0.07);
+            showBanner('info', 'Đã nạp mẻ quần áo ẩm mới (Độ ẩm 80%)', 'Hãy đóng cửa và bấm Khởi động để bắt đầu chu trình sấy.');
+            updateUI();
+        }
+
+        function addClothes() {
+            if (!state.lidOpen) {
+                audio.playError();
+                showBanner('warn', 'Cửa máy đang đóng', (state.machineType === 'frontload' || state.machineType === 'dryer')
+                    ? 'Vui lòng mở cửa kính tròn phía trước trước khi cho thêm quần áo vào lồng.'
+                    : 'Vui lòng mở nắp máy phía trên trước khi cho thêm quần áo vào lồng.');
+                return;
+            }
+            if (state.clothes.length >= 18) {
+                audio.playError();
+                showBanner('warn', 'Lồng đã chật kín', `Bạn đã nạp ${state.weightKg.toFixed(1)} kg (vượt mức chuẩn ${state.maxWeightKg} kg).`);
+                return;
+            }
+            addGarmentVisual(Math.random() * 100, { weight: 0.75, isBlanket: false });
+            addGarmentVisual(Math.random() * 100, { weight: 0.75, isBlanket: false });
+            recalcWeight();
+            if (state.machineType === 'dryer') {
+                state.moisturePct = Math.max(state.moisturePct, 65);
+            }
+            audio.playBeep(950, 0.06);
+            if (state.weightKg > state.maxWeightKg) {
+                showBanner('warn', `Cảnh báo vượt tải (${state.weightKg.toFixed(1)} / ${state.maxWeightKg.toFixed(1)} kg)`, 'Khối lượng đồ đang vượt quá 12.0 kg. Máy sẽ báo lỗi UE nếu bấm Khởi động!');
+            } else if (state.errorCode === 'UE') {
+                state.errorCode = null;
+                dismissBanner();
+            }
+            updateUI();
+        }
+
+        function addBlanket() {
+            if (!state.lidOpen) {
+                audio.playError();
+                showBanner('warn', 'Cửa máy đang đóng', (state.machineType === 'frontload' || state.machineType === 'dryer')
+                    ? 'Vui lòng mở cửa kính tròn phía trước trước khi cho thêm chăn mền vào lồng.'
+                    : 'Vui lòng mở nắp máy phía trên trước khi cho thêm chăn mền vào lồng.');
+                return;
+            }
+            if (state.clothes.length >= 18 || state.weightKg >= 15.0) {
+                audio.playError();
+                showBanner('warn', 'Lồng đã quá đầy', `Khối lượng hiện tại là ${state.weightKg.toFixed(1)} kg.`);
+                return;
+            }
+            const blanketPalette = { color: '#4f46e5', accent: '#a5b4fc', label: 'Chăn mền dày' };
+            addGarmentVisual(Math.random() * 100, { weight: 3.0, isBlanket: true, palette: blanketPalette });
+            recalcWeight();
+            if (state.machineType === 'dryer') {
+                state.moisturePct = Math.max(state.moisturePct, 75);
+            }
+            audio.playBeep(860, 0.08);
+            if (state.weightKg > state.maxWeightKg) {
+                showBanner('warn', `Cảnh báo vượt tải (${state.weightKg.toFixed(1)} / ${state.maxWeightKg.toFixed(1)} kg)`, 'Chăn mền làm vượt quá tải trọng 12.0 kg. Máy sẽ báo lỗi UE nếu bấm Khởi động!');
+            } else if (state.errorCode === 'UE') {
+                state.errorCode = null;
+                dismissBanner();
+            }
+            updateUI();
+        }
+
+        function getTargetWaterPct() {
+            if (state.machineType === 'dryer' || state.programKey === 'spinonly') return 0;
+            if (state.machineType === 'topload') {
+                const lvl = WATER_LEVELS[state.param1Idx];
+                if (lvl.label === 'Tự động') {
+                    return Math.min(88, Math.max(32, Math.round(30 + state.weightKg * 5.5)));
+                }
+                return lvl.targetPct;
+            }
+            return WATER_TEMPS[state.param1Idx].targetPct;
+        }
+
+        function computeTotalDurationSec() {
+            if (state.machineType === 'dryer') {
+                const dryMins = WASH_TIMES[state.washIdx];
+                const antiCreaseSec = ANTI_CREASE_OPTS[state.spinIdx].extraSec;
+                return Math.max(18, 5 + dryMins * 2.5 + 8 + antiCreaseSec);
+            }
+            const isSpinOnly = state.programKey === 'spinonly';
+            const washMins = isSpinOnly ? 0 : WASH_TIMES[state.washIdx];
+            const rinses = isSpinOnly ? 0 : Math.min(MAX_RINSE_COUNT, RINSE_COUNTS[state.rinseIdx % RINSE_COUNTS.length]);
+            const fillSec = isSpinOnly ? 0 : 12;
+            const preWashSec = (!isSpinOnly && state.preWashOpt) ? 8 : 0;
+            const intensiveBoost = (!isSpinOnly && state.intensiveOpt) ? 1.25 : 1.0;
+            const washSec = washMins * 3 * intensiveBoost;
+            const rinseSec = rinses * 18;
+            const spinSec = 20 + (state.creaseCare ? 5 : 0);
+            const rawSec = Math.max(15, fillSec + preWashSec + washSec + rinseSec + spinSec);
+            return state.turboWash ? Math.max(12, Math.round(rawSec * 0.75)) : Math.round(rawSec);
+        }
+
+        function resetCycleState() {
+            state.running = false;
+            state.paused = false;
+            state.lidLocked = false;
+            state.phase = 'IDLE';
+            state.currentRinseNum = 1;
+            state.phaseElapsedSec = 0;
+            state.phaseTotalSec = 0;
+            state.totalCycleSec = computeTotalDurationSec();
+            state.elapsedCycleSec = 0;
+            state.currentRpm = 0;
+            audio.stopAll();
+        }
+
+        function startCycle() {
+            state.totalCycleSec = computeTotalDurationSec();
+            state.elapsedCycleSec = 0;
+            state.currentRinseNum = 1;
+            if (state.machineType === 'dryer') {
+                if (state.moisturePct < 15 && state.programKey !== 'refresh') {
+                    state.moisturePct = 70;
+                }
+                enterPhase('SENSING', 4);
+            } else if (state.programKey === 'spinonly') {
+                enterPhase(state.waterLevelPct > 5 ? 'DRAIN' : 'SPIN', state.waterLevelPct > 5 ? 8 : 20);
+            } else {
+                enterPhase('SENSING', 4);
+            }
+        }
+
+        function enterPhase(phaseName, durationSec) {
+            state.phase = phaseName;
+            state.phaseElapsedSec = 0;
+            state.phaseTotalSec = Math.max(1, durationSec);
+
+            if (phaseName === 'SENSING') {
+                if (state.weightKg <= 2.5) {
+                    state.detectedFabric = 'Vải mỏng / Sợi nhẹ';
+                } else if (state.weightKg <= 6.5) {
+                    state.detectedFabric = 'Vải Cotton & Hỗn hợp';
+                } else {
+                    state.detectedFabric = 'Vải dày / Chăn mền nặng';
+                }
+            }
+
+            if (phaseName === 'FILL') {
+                const doseAmount = state.ezDispense
+                    ? Math.max(8, Math.min(28, Math.round(state.weightKg * 3.2)))
+                    : 20;
+                if (state.detergentPct > 0) {
+                    state.detergentPct = Math.max(0, state.detergentPct - doseAmount);
+                    state.sudsLevel = Math.min(1, state.sudsLevel + 0.75);
+                }
+                if (state.prewashPct > 0) {
+                    state.prewashPct = Math.max(0, state.prewashPct - 25);
+                    state.sudsLevel = Math.min(1, state.sudsLevel + 0.25);
+                }
+            }
+
+            if (phaseName === 'RINSE_FILL' && state.currentRinseNum === RINSE_COUNTS[state.rinseIdx]) {
+                const softDose = state.ezDispense
+                    ? Math.max(8, Math.min(25, Math.round(state.weightKg * 2.8)))
+                    : 20;
+                if (state.softenerPct > 0) {
+                    state.softenerPct = Math.max(0, state.softenerPct - softDose);
+                }
+            }
+        }
+
+        function advanceCycle(dt) {
+            if (!state.powerOn) {
+                state.running = false;
+                state.paused = false;
+                state.currentRpm = 0;
+                audio.stopAll();
+                updateDispenserFlowUI(false);
+                return;
+            }
+
+            if (!state.running || state.paused || state.errorCode) {
+                state.currentRpm = Math.max(0, state.currentRpm - 320 * dt);
+                if (state.machineType === 'dryer') {
+                    state.drumTempC = Math.max(26, state.drumTempC - 2.5 * dt);
+                }
+                audio.setMotorSound(state.currentRpm);
+                audio.setWaterSound(false);
+                updateDispenserFlowUI(false);
+                return;
+            }
+
+            const simDt = dt * state.simSpeed;
+            state.phaseElapsedSec += simDt;
+            state.elapsedCycleSec = Math.min(state.totalCycleSec, state.elapsedCycleSec + simDt);
+
+            if (state.machineType === 'dryer') {
+                advanceDryerCycle(simDt);
+                return;
+            }
+
+            const targetWater = getTargetWaterPct();
+            const spinTargetRpm = getSpinSpeedsList()[state.spinIdx].rpm;
+            const washMins = WASH_TIMES[state.washIdx];
+            const totalRinses = RINSE_COUNTS[state.rinseIdx];
+
+            let isWaterFlowing = false;
+
+            switch (state.phase) {
+                case 'SENSING':
+                    state.spinDir = Math.sin(state.phaseElapsedSec * 3.5) >= 0 ? 1 : -1;
+                    state.currentRpm = 35;
+                    if (state.phaseElapsedSec >= state.phaseTotalSec) {
+                        enterPhase('FILL', 10);
+                    }
+                    break;
+
+                case 'FILL':
+                    if (state.waterValveLocked) {
+                        state.currentRpm = 0;
+                        state.errorCode = 'IE';
+                        state.paused = true;
+                        audio.stopAll();
+                        audio.playError();
+                        showBanner('error', 'Lỗi IE - Van cấp nước đang khóa!', 'Máy không thể cấp nước vì van nước đang khóa. Hãy bấm "Khóa nước" để mở van rồi bấm Tiếp tục.');
+                        break;
+                    }
+                    isWaterFlowing = true;
+                    state.currentRpm = 20;
+                    state.spinDir = 1;
+                    const fillRate = (targetWater / state.phaseTotalSec) * simDt;
+                    state.waterLevelPct = Math.min(targetWater, state.waterLevelPct + fillRate);
+                    state.waterUsedLiters += (state.machineType === 'topload' ? 3.8 : 2.1) * simDt;
+                    state.powerUsedKwh += 0.0004 * simDt;
+
+                    if (state.phaseElapsedSec >= state.phaseTotalSec && state.waterLevelPct >= targetWater - 1) {
+                        const preWashExtra = state.preWashOpt ? 7 : 0;
+                        const intensiveMult = state.intensiveOpt ? 1.25 : 1.0;
+                        enterPhase('WASH', Math.max(8, washMins * 2.6 * intensiveMult + preWashExtra));
+                    }
+                    break;
+
+                case 'WASH':
+                    const motions = state.intensiveOpt
+                        ? ['Chà xát mạnh (Intensive Scrub)', 'Đập mạnh (Stepping)', 'Nhào lộn sâu (Tumbling)', 'Đảo chiều (Rolling)']
+                        : ['Nhào lộn (Tumbling)', 'Đảo chiều (Rolling)', 'Chà xát (Scrubbing)', 'Quay nhẹ (Stepping)'];
+                    const motionIdx = Math.floor(state.phaseElapsedSec / 3.5) % motions.length;
+                    state.active6Motion = (state.preWashOpt && state.phaseElapsedSec < 7)
+                        ? 'Giặt sơ đánh tan vết bẩn (Pre-Wash)'
+                        : motions[motionIdx];
+                    state.spinDir = motionIdx % 2 === 0 ? 1 : -1;
+                    const baseWashRpm = state.machineType === 'topload'
+                        ? (state.turboWash ? 132 : 115) * (state.intensiveOpt ? 1.12 : 1.0)
+                        : (state.turboWash ? 62 : 52) * (state.intensiveOpt ? 1.15 : 1.0);
+                    state.currentRpm = baseWashRpm * (0.65 + 0.35 * Math.sin((state.phaseElapsedSec % 3.5) / 3.5 * Math.PI));
+                    const heatBoost = (state.steamPlus || (state.machineType === 'frontload' && WATER_TEMPS[state.param1Idx].tempC >= 40)) ? 0.0048 : 0.0018;
+                    state.powerUsedKwh += heatBoost * simDt;
+
+                    if (state.phaseElapsedSec >= state.phaseTotalSec) {
+                        enterPhase('DRAIN', 7);
+                    }
+                    break;
+
+                case 'DRAIN':
+                    state.currentRpm = 0;
+                    state.waterLevelPct = Math.max(0, state.waterLevelPct - (95 / state.phaseTotalSec) * simDt);
+                    state.sudsLevel = Math.max(0, state.sudsLevel - 0.14 * simDt);
+                    state.powerUsedKwh += 0.0005 * simDt;
+
+                    if (state.phaseElapsedSec >= state.phaseTotalSec && state.waterLevelPct <= 1) {
+                        state.waterLevelPct = 0;
+                        if (state.programKey === 'spinonly' || state.currentRinseNum > totalRinses) {
+                            enterPhase('SPIN', 18);
+                        } else {
+                            enterPhase('RINSE_FILL', 8);
+                        }
+                    }
+                    break;
+
+                case 'RINSE_FILL':
+                    if (state.waterValveLocked) {
+                        state.currentRpm = 0;
+                        state.errorCode = 'IE';
+                        state.paused = true;
+                        audio.stopAll();
+                        audio.playError();
+                        showBanner('error', 'Lỗi IE - Van cấp nước đang khóa khi xả!', 'Hãy bấm "Khóa nước" để mở cấp nước xả rồi bấm Tiếp tục.');
+                        break;
+                    }
+                    isWaterFlowing = true;
+                    state.currentRpm = 22;
+                    state.waterLevelPct = Math.min(targetWater, state.waterLevelPct + (targetWater / state.phaseTotalSec) * simDt);
+                    state.waterUsedLiters += (state.machineType === 'topload' ? 3.5 : 1.9) * simDt;
+                    state.powerUsedKwh += 0.0004 * simDt;
+
+                    if (state.phaseElapsedSec >= state.phaseTotalSec) {
+                        enterPhase('RINSE_AGITATE', 10);
+                    }
+                    break;
+
+                case 'RINSE_AGITATE':
+                    state.spinDir = Math.floor(state.phaseElapsedSec / 3) % 2 === 0 ? 1 : -1;
+                    state.currentRpm = state.machineType === 'topload' ? 110 : 50;
+                    state.sudsLevel = Math.max(0, state.sudsLevel - 0.08 * simDt);
+                    state.powerUsedKwh += 0.0015 * simDt;
+
+                    if (state.phaseElapsedSec >= state.phaseTotalSec) {
+                        state.currentRinseNum++;
+                        enterPhase('DRAIN', 7);
+                    }
+                    break;
+
+                case 'SPIN':
+                    state.spinDir = 1;
+                    state.waterLevelPct = 0;
+                    state.sudsLevel = 0;
+                    const rampProgress = Math.min(1, state.phaseElapsedSec / (state.phaseTotalSec * 0.65));
+                    state.currentRpm = Math.round(120 + (spinTargetRpm - 120) * rampProgress);
+                    state.powerUsedKwh += 0.0028 * simDt;
+
+                    if (state.phaseElapsedSec >= state.phaseTotalSec) {
+                        state.phase = 'DONE';
+                        state.running = false;
+                        state.paused = false;
+                        state.lidLocked = false;
+                        state.currentRpm = 0;
+                        state.elapsedCycleSec = state.totalCycleSec;
+                        audio.stopAll();
+                        audio.playFinishMelody();
+                        showBanner('success', 'Chu trình giặt hoàn tất!', 'Quần áo đã được vắt ráo nước. Cửa máy đã mở khóa an toàn.');
+                    }
+                    break;
+            }
+
+            audio.setWaterSound(isWaterFlowing);
+            audio.setMotorSound(state.currentRpm);
+            updateDispenserFlowUI(isWaterFlowing);
+        }
+
+        function advanceDryerCycle(simDt) {
+            const targetMoisture = DRY_LEVELS[state.param1Idx].targetMoisture;
+            const targetTempC = DRY_TEMPS[state.rinseIdx].tempC;
+            const dryMins = WASH_TIMES[state.washIdx];
+            const antiCreaseSec = ANTI_CREASE_OPTS[state.spinIdx].extraSec;
+
+            audio.setWaterSound(false);
+
+            switch (state.phase) {
+                case 'SENSING':
+                    state.spinDir = Math.sin(state.phaseElapsedSec * 3) >= 0 ? 1 : -1;
+                    state.currentRpm = 42;
+                    if (state.phaseElapsedSec >= state.phaseTotalSec) {
+                        enterPhase('HEATING', 6);
+                    }
+                    break;
+
+                case 'HEATING':
+                    state.spinDir = 1;
+                    state.currentRpm = 52;
+                    state.drumTempC += ((targetTempC - state.drumTempC) / Math.max(1, state.phaseTotalSec - state.phaseElapsedSec)) * simDt;
+                    state.powerUsedKwh += 0.0038 * simDt;
+                    if (state.phaseElapsedSec >= state.phaseTotalSec) {
+                        enterPhase('DRYING', Math.max(12, dryMins * 2.5));
+                    }
+                    break;
+
+                case 'DRYING':
+                    state.spinDir = Math.floor(state.phaseElapsedSec / 4.5) % 2 === 0 ? 1 : -1;
+                    state.currentRpm = 55;
+                    state.drumTempC = targetTempC + Math.sin(state.phaseElapsedSec * 1.5) * 1.2;
+
+                    const evapRate = ((state.moisturePct - targetMoisture) / Math.max(1, state.phaseTotalSec - state.phaseElapsedSec)) * simDt;
+                    const actualEvap = Math.max(0, evapRate);
+                    state.moisturePct = Math.max(targetMoisture, state.moisturePct - actualEvap);
+                    state.condenserPct = Math.min(100, state.condenserPct + actualEvap * 0.42);
+                    state.lintPct = Math.min(100, state.lintPct + 0.35 * simDt);
+                    state.powerUsedKwh += 0.0032 * simDt;
+
+                    if (state.condenserPct >= 98) {
+                        state.errorCode = 'E6';
+                        state.paused = true;
+                        audio.stopAll();
+                        audio.playError();
+                        showBanner('error', 'Lỗi E6 - Đầy bình nước ngưng tụ!', 'Hãy xả bình nước ngưng tụ ở cột bên hông rồi bấm Tiếp tục.');
+                        return;
+                    }
+
+                    if (state.phaseElapsedSec >= state.phaseTotalSec) {
+                        enterPhase('COOLING', 8);
+                    }
+                    break;
+
+                case 'COOLING':
+                    state.spinDir = Math.floor(state.phaseElapsedSec / 4) % 2 === 0 ? 1 : -1;
+                    state.currentRpm = 48;
+                    state.drumTempC = Math.max(30, state.drumTempC - 4.2 * simDt);
+                    state.powerUsedKwh += 0.0008 * simDt;
+
+                    if (state.phaseElapsedSec >= state.phaseTotalSec) {
+                        if (antiCreaseSec > 0) {
+                            enterPhase('ANTICREASE', antiCreaseSec);
+                        } else {
+                            finishDryerCycle();
+                        }
+                    }
+                    break;
+
+                case 'ANTICREASE':
+                    const activeBurst = (state.phaseElapsedSec % 3) < 1.8;
+                    state.currentRpm = activeBurst ? 38 : 0;
+                    state.spinDir = Math.floor(state.phaseElapsedSec / 3) % 2 === 0 ? 1 : -1;
+                    state.drumTempC = Math.max(28, state.drumTempC - 1.5 * simDt);
+                    state.powerUsedKwh += 0.0004 * simDt;
+
+                    if (state.phaseElapsedSec >= state.phaseTotalSec) {
+                        finishDryerCycle();
+                    }
+                    break;
+            }
+
+            audio.setMotorSound(state.currentRpm);
+            updateDispenserFlowUI(state.phase === 'HEATING' || state.phase === 'DRYING');
+        }
+
+        function finishDryerCycle() {
+            state.phase = 'DONE';
+            state.running = false;
+            state.paused = false;
+            state.lidLocked = false;
+            state.currentRpm = 0;
+            state.elapsedCycleSec = state.totalCycleSec;
+            audio.stopAll();
+            audio.playFinishMelody();
+            showBanner('success', 'Chu trình sấy hoàn tất!', `Quần áo đã khô tơi xốp (Độ ẩm ${Math.round(state.moisturePct)}%) và được làm nguội chống nhăn.`);
+        }
+
+        function updateDispenserFlowUI(isFlowing) {
+            const labelEl = document.getElementById('dispenser-pipe-label');
+            const statusEl = document.getElementById('dispenser-flow-status');
+            const pipeBar = document.getElementById('dispenser-pipe-bar');
+
+            if (!state.powerOn) {
+                if (statusEl) {
+                    statusEl.textContent = 'Mất điện (Đã rút dây)';
+                    statusEl.className = 'font-semibold text-rose-600';
+                }
+                if (pipeBar) pipeBar.className = 'w-full h-full rounded-full bg-slate-300 transition-all';
+                return;
+            }
+
+            if (state.machineType === 'dryer') {
+                labelEl.textContent = 'Luồng khí bơm nhiệt:';
+                if (isFlowing) {
+                    statusEl.textContent = `Tuần hoàn khí nóng ${Math.round(state.drumTempC)}°C`;
+                    statusEl.className = 'font-semibold text-orange-600';
+                    pipeBar.className = 'w-full h-full rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 animate-pulse';
+                } else {
+                    statusEl.textContent = 'Máy nén tạm nghỉ';
+                    statusEl.className = 'font-semibold text-slate-600';
+                    pipeBar.className = 'w-full h-full rounded-full bg-slate-300 transition-all';
+                }
+                return;
+            }
+
+            labelEl.textContent = 'Đường dẫn vào lồng:';
+            if (state.waterValveLocked) {
+                statusEl.textContent = 'Đang khóa van nước';
+                statusEl.className = 'font-semibold text-rose-600';
+                pipeBar.className = 'w-full h-full rounded-full bg-rose-200 transition-all';
+            } else if (isFlowing) {
+                statusEl.textContent = 'Đang cấp nước vào lồng';
+                statusEl.className = 'font-semibold text-sky-600';
+                pipeBar.className = 'w-full h-full rounded-full pipe-flowing';
+            } else {
+                statusEl.textContent = 'Đang đóng van';
+                statusEl.className = 'font-semibold text-slate-600';
+                pipeBar.className = 'w-full h-full rounded-full bg-slate-300 transition-all';
+            }
+        }
+
+        const canvas = document.getElementById('drumCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = Math.max(10, rect.width * dpr);
+            canvas.height = Math.max(10, rect.height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function updatePhysicsAndDraw(dt) {
+            const w = canvas.width / (window.devicePixelRatio || 1);
+            const h = canvas.height / (window.devicePixelRatio || 1);
+            const cx = w / 2;
+            const cy = h / 2;
+            const R = Math.max(8, Math.min(cx, cy) - 4);
+
+            ctx.clearRect(0, 0, w, h);
+
+            const effectiveRpm = state.powerOn ? state.currentRpm : 0;
+            const visualOmega = (effectiveRpm / 60) * 0.28 * state.spinDir * Math.min(4, state.simSpeed);
+            state.drumAngle += visualOmega * dt * 12;
+
+            const useTurboDrum = state.machineType === 'topload' && state.turboWash && (state.topWashTech === 'all' || state.topWashTech === 'turbodrum');
+            const pulsatorFactor = useTurboDrum && state.phase !== 'SPIN' ? -1.45 : 1.0;
+            state.pulsatorAngle += visualOmega * pulsatorFactor * dt * 18;
+            state.waterSwirlAngle += visualOmega * dt * 15;
+
+            let targetWatts = state.powerOn ? 8 : 0;
+            if (state.powerOn && state.running && !state.paused && !state.errorCode) {
+                if (state.machineType === 'dryer') {
+                    targetWatts = (state.phase === 'HEATING' || state.phase === 'DRYING') ? 850 : 140;
+                } else if (state.phase === 'SPIN') {
+                    targetWatts = 180 + Math.round((state.currentRpm / 1400) * 420);
+                } else if (state.phase === 'WASH' || state.phase === 'RINSE_AGITATE') {
+                    const isHeatingWater = state.machineType === 'frontload' && WATER_TEMPS[state.param1Idx].tempC >= 40 && state.phase === 'WASH';
+                    targetWatts = isHeatingWater ? 1850 : 210;
+                } else if (state.phase === 'DRAIN') {
+                    targetWatts = 45;
+                } else if (state.phase === 'FILL' || state.phase === 'RINSE_FILL') {
+                    targetWatts = 25;
+                }
+            }
+            state.instantWatts += (targetWatts - state.instantWatts) * Math.min(1, dt * 6);
+            const targetMotorTemp = (state.powerOn && state.running && !state.paused) ? 34 + (state.currentRpm / 1400) * 24 : 28;
+            state.motorTempC += (targetMotorTemp - state.motorTempC) * Math.min(1, dt * 0.5);
+
+            if (state.showMotorView) {
+                if (state.machineType === 'topload') drawTopLoadCutaway(ctx, cx, cy, R);
+                else if (state.machineType === 'frontload') drawFrontLoadCutaway(ctx, cx, cy, R);
+                else drawDryerCutaway(ctx, cx, cy, R);
+                return;
+            }
+
+            if (state.machineType === 'topload') drawTopLoadDrum(ctx, cx, cy, R, dt);
+            else if (state.machineType === 'frontload') drawFrontLoadDrum(ctx, cx, cy, R, dt);
+            else drawDryerDrum(ctx, cx, cy, R, dt);
+        }
+
+        function drawEngineeringGrid(ctx, cx, cy, R) {
+            ctx.fillStyle = '#090d16';
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.clip();
+
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.1)';
+            ctx.lineWidth = 1;
+            for (let x = cx - R; x <= cx + R; x += 20) {
+                ctx.beginPath();
+                ctx.moveTo(x, cy - R);
+                ctx.lineTo(x, cy + R);
+                ctx.stroke();
+            }
+            for (let y = cy - R; y <= cy + R; y += 20) {
+                ctx.beginPath();
+                ctx.moveTo(cx - R, y);
+                ctx.lineTo(cx + R, y);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawInverterMotorAssembly(ctx, x, y, radius, angle, rpm, isEnergized) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.fillStyle = '#1e293b';
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            for (let i = 0; i < 12; i++) {
+                const a = (i / 12) * Math.PI * 2;
+                ctx.save();
+                ctx.rotate(a);
+                const pulse = isEnergized ? (0.65 + 0.35 * Math.sin(angle * 3 + i)) : 0.4;
+                ctx.fillStyle = isEnergized ? `rgba(249, 115, 22, ${pulse})` : '#b45309';
+                ctx.beginPath();
+                ctx.roundRect(radius * 0.34, -4, radius * 0.32, 8, 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            ctx.save();
+            ctx.rotate(angle);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.arc(0, 0, radius * 0.80, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#94a3b8';
+            for (let s = 0; s < 4; s++) {
+                ctx.rotate(Math.PI / 2);
+                ctx.fillRect(-2, -radius * 0.72, 4, radius * 1.44);
+            }
+            ctx.restore();
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.arc(0, 0, radius * 0.22, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawSuspensionSpring(ctx, x1, y1, x2, y2, coils = 6, color = '#94a3b8') {
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const len = Math.hypot(dx, dy);
+            const nx = -dy / (len || 1);
+            const ny = dx / (len || 1);
+            for (let i = 1; i < coils * 2; i++) {
+                const t = i / (coils * 2);
+                const offset = (i % 2 === 0 ? 1 : -1) * 5;
+                ctx.lineTo(x1 + dx * t + nx * offset, y1 + dy * t + ny * offset);
+            }
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawTopLoadCutaway(ctx, cx, cy, R) {
+            drawEngineeringGrid(ctx, cx, cy, R);
+            const tubW = R * 1.12;
+            const tubH = R * 0.86;
+            const tubTop = cy - R * 0.52;
+            const tubBot = tubTop + tubH;
+            drawSuspensionSpring(ctx, cx - R * 0.72, cy - R * 0.56, cx - tubW * 0.52, tubBot - 10, 5, '#38bdf8');
+            drawSuspensionSpring(ctx, cx + R * 0.72, cy - R * 0.56, cx + tubW * 0.52, tubBot - 10, 5, '#38bdf8');
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 3.5;
+            ctx.fillStyle = 'rgba(30, 41, 59, 0.78)';
+            ctx.beginPath();
+            ctx.roundRect(cx - tubW / 2, tubTop, tubW, tubH, [4, 4, 18, 18]);
+            ctx.fill();
+            ctx.stroke();
+            drawInverterMotorAssembly(ctx, cx, cy + R * 0.56, R * 0.25, state.pulsatorAngle, state.powerOn ? state.currentRpm : 0, state.powerOn && state.currentRpm > 5);
+        }
+
+        function drawFrontLoadCutaway(ctx, cx, cy, R) {
+            drawEngineeringGrid(ctx, cx, cy, R);
+            const drumR = R * 0.48;
+            ctx.fillStyle = 'rgba(30, 41, 59, 0.8)';
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, drumR + 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            drawInverterMotorAssembly(ctx, cx, cy, drumR * 0.62, state.drumAngle, state.powerOn ? state.currentRpm : 0, state.powerOn && state.currentRpm > 5);
+        }
+
+        function drawDryerCutaway(ctx, cx, cy, R) {
+            drawEngineeringGrid(ctx, cx, cy, R);
+            const drumR = R * 0.41;
+            const drumCy = cy - R * 0.30;
+            ctx.fillStyle = 'rgba(41, 37, 36, 0.75)';
+            ctx.strokeStyle = '#a8a29e';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(cx, drumCy, drumR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            drawInverterMotorAssembly(ctx, cx - R * 0.54, cy + R * 0.42, 20, state.drumAngle * 2.5, state.powerOn ? state.currentRpm * 4 : 0, state.powerOn && state.currentRpm > 5);
+        }
+
+        function drawTopLoadDrum(ctx, cx, cy, R, dt) {
+            const drumGrad = ctx.createRadialGradient(cx, cy, Math.max(0.1, R * 0.15), cx, cy, Math.max(1, R));
+            drumGrad.addColorStop(0, '#94a3b8');
+            drumGrad.addColorStop(0.72, '#64748b');
+            drumGrad.addColorStop(1, '#334155');
+            ctx.fillStyle = drumGrad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(state.drumAngle);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+            for (let ring = 0.52; ring <= 0.88; ring += 0.12) {
+                const count = Math.floor(ring * 28);
+                for (let i = 0; i < count; i++) {
+                    const a = (i / count) * Math.PI * 2;
+                    ctx.beginPath();
+                    ctx.arc(Math.cos(a) * R * ring, Math.sin(a) * R * ring, 2.2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            for (let i = 0; i < 3; i++) {
+                ctx.save();
+                ctx.rotate((i * Math.PI * 2) / 3);
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath();
+                ctx.roundRect(R * 0.78, -6, R * 0.19, 12, 5);
+                ctx.fill();
+                ctx.restore();
+            }
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(state.pulsatorAngle);
+            const pRadius = Math.max(2, R * 0.44);
+            const pGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, pRadius);
+            pGrad.addColorStop(0, '#e2e8f0');
+            pGrad.addColorStop(1, '#64748b');
+            ctx.fillStyle = pGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, pRadius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            for (let b = 0; b < 6; b++) {
+                ctx.save();
+                ctx.rotate((b * Math.PI) / 3);
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.roundRect(pRadius * 0.18, -4, pRadius * 0.68, 8, 4);
+                ctx.fill();
+                ctx.restore();
+            }
+            ctx.restore();
+
+            // Draw clothes / blankets inside Top Load drum
+            state.clothes.forEach((item, idx) => {
+                const swirlA = item.angle + state.waterSwirlAngle * (item.isBlanket ? 0.55 : 0.85) + idx * 0.2;
+                const rad = Math.min(R * 0.78, item.radius * (R / 160));
+                const gx = cx + Math.cos(swirlA) * rad;
+                const gy = cy + Math.sin(swirlA) * rad;
+                drawGarmentBlob(ctx, gx, gy, item.size, item.rot + state.drumAngle * 0.4, item.color, item.accent, false);
+            });
+
+            if (state.waterLevelPct > 1) {
+                const waterAlpha = Math.min(0.48, 0.14 + (state.waterLevelPct / 100) * 0.34);
+                const waterGrad = ctx.createRadialGradient(cx, cy, Math.max(0.1, R * 0.1), cx, cy, Math.max(1, R * 0.96));
+                waterGrad.addColorStop(0, `rgba(125, 211, 252, ${waterAlpha * 0.75})`);
+                waterGrad.addColorStop(1, `rgba(2, 132, 199, ${waterAlpha})`);
+                ctx.fillStyle = waterGrad;
+                ctx.beginPath();
+                ctx.arc(cx, cy, R * 0.96, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            if (state.powerOn && state.running && !state.paused && (state.phase === 'WASH' || state.phase === 'RINSE_AGITATE' || state.phase === 'RINSE_FILL')) {
+                const useJetSpray = state.turboWash && (state.topWashTech === 'all' || state.topWashTech === 'jetspray');
+                if (useJetSpray) {
+                    const jetStartX = cx + R * 0.72;
+                    const jetStartY = cy - R * 0.64;
+                    const sweepOffset = Math.sin(performance.now() * 0.006) * (R * 0.22);
+                    const targetLeftX = cx - R * 0.12 + sweepOffset;
+                    const targetLeftY = cy + R * 0.24 - sweepOffset * 0.5;
+                    const targetRightX = cx + R * 0.24 + sweepOffset;
+                    const targetRightY = cy - R * 0.05 - sweepOffset * 0.5;
+
+                    const fanGrad = ctx.createLinearGradient(jetStartX, jetStartY, (targetLeftX + targetRightX) / 2, (targetLeftY + targetRightY) / 2);
+                    fanGrad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+                    fanGrad.addColorStop(1, 'rgba(125, 211, 252, 0.16)');
+                    ctx.fillStyle = fanGrad;
+                    ctx.beginPath();
+                    ctx.moveTo(jetStartX, jetStartY);
+                    ctx.lineTo(targetLeftX, targetLeftY);
+                    ctx.lineTo(targetRightX, targetRightY);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                if (state.steamPlus) {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+                    for (let s = 0; s < 10; s++) {
+                        const sx = cx + Math.sin(performance.now() * 0.002 + s * 1.3) * (R * 0.58);
+                        const sy = cy + R * 0.45 - ((performance.now() * 0.04 + s * 31) % (R * 1.15));
+                        ctx.beginPath();
+                        ctx.arc(sx, sy, 7 + (s % 4) * 3, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            if (state.sudsLevel > 0.05 && state.waterLevelPct > 5) {
+                drawSoapFoam(ctx, cx, cy, R * 0.9, state.sudsLevel, state.waterSwirlAngle);
+            }
+
+            if (state.powerOn && (state.phase === 'FILL' || state.phase === 'RINSE_FILL') && !state.paused) {
+                drawInletWaterJet(ctx, cx, 12, cy * 0.65);
+            }
+        }
+
+        function applyChassisVibration(now) {
+            const chassis = document.getElementById('washer-chassis');
+            if (!chassis) return;
+
+            if (!state.powerOn || !state.running || state.paused || state.errorCode || state.currentRpm < 150) {
+                chassis.style.transform = '';
+                return;
+            }
+
+            const maxRpm = state.machineType === 'frontload' ? 1400 : 800;
+            const rpmRatio = Math.min(1.25, Math.max(0, (state.currentRpm - 150) / (maxRpm - 150)));
+            const loadFactor = 0.65 + (state.weightKg / state.maxWeightKg) * 0.75;
+            const speedBoost = state.simSpeed > 1 ? 1.2 : 1.0;
+
+            const amp = Math.pow(rpmRatio, 1.35) * 6.5 * loadFactor * speedBoost;
+            const dx = Math.sin(now * 0.095) * amp + Math.cos(now * 0.21) * (amp * 0.35);
+            const dy = Math.cos(now * 0.115) * (amp * 0.75);
+            const rotDeg = Math.sin(now * 0.08) * (amp * 0.16);
+
+            chassis.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) rotate(${rotDeg.toFixed(2)}deg)`;
+        }
+
+        function drawFrontLoadDrum(ctx, cx, cy, R, dt) {
+            const backGrad = ctx.createRadialGradient(cx, cy, Math.max(0.1, R * 0.1), cx, cy, Math.max(1, R));
+            backGrad.addColorStop(0, '#475569');
+            backGrad.addColorStop(0.65, '#334155');
+            backGrad.addColorStop(1, '#0f172a');
+            ctx.fillStyle = backGrad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(state.drumAngle);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+            for (let ring = 0.25; ring <= 0.86; ring += 0.13) {
+                const count = Math.floor(ring * 32);
+                for (let i = 0; i < count; i++) {
+                    const a = (i / count) * Math.PI * 2;
+                    ctx.beginPath();
+                    ctx.arc(Math.cos(a) * R * ring, Math.sin(a) * R * ring, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            for (let i = 0; i < 3; i++) {
+                ctx.save();
+                ctx.rotate((i * Math.PI * 2) / 3);
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath();
+                ctx.moveTo(R * 0.97, -14);
+                ctx.lineTo(R * 0.76, 0);
+                ctx.lineTo(R * 0.97, 14);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+            ctx.restore();
+
+            const activeRpm = state.powerOn ? state.currentRpm : 0;
+            const isSpinningFast = state.phase === 'SPIN' && activeRpm > 250;
+            const innerBound = R * 0.76;
+
+            state.clothes.forEach((item, idx) => {
+                if (isSpinningFast) {
+                    const targetAngle = state.drumAngle + (idx / Math.max(1, state.clothes.length)) * Math.PI * 2;
+                    const gx = cx + Math.cos(targetAngle) * (R * 0.77);
+                    const gy = cy + Math.sin(targetAngle) * (R * 0.77);
+                    drawGarmentBlob(ctx, gx, gy, item.size * 0.95, targetAngle + Math.PI / 2, item.color, item.accent, true);
+                } else {
+                    if (activeRpm > 5) {
+                        const swirlSpeed = (activeRpm / 60) * 1.3 * state.spinDir;
+                        const distFromCenter = Math.hypot(item.fx, item.fy);
+                        if (distFromCenter > 0.45 && item.fy > -0.35) {
+                            const curA = Math.atan2(item.fy, item.fx) + swirlSpeed * dt * 2.2;
+                            item.fx = Math.cos(curA) * 0.68;
+                            item.fy = Math.sin(curA) * 0.68;
+                            item.rot += swirlSpeed * dt * 2;
+                        } else {
+                            item.vy += 2.4 * dt;
+                            item.fy += item.vy * dt;
+                            item.fx += (Math.sin(item.shapeSeed + state.drumAngle) * 0.25) * dt;
+                        }
+                    } else {
+                        item.vy += 2.2 * dt;
+                        item.fy += item.vy * dt;
+                    }
+
+                    const rNorm = Math.hypot(item.fx, item.fy);
+                    if (rNorm > 0.70) {
+                        item.fx = (item.fx / rNorm) * 0.70;
+                        item.fy = (item.fy / rNorm) * 0.70;
+                        item.vy = 0;
+                    }
+
+                    const gx = cx + item.fx * innerBound;
+                    const gy = cy + item.fy * innerBound;
+                    drawGarmentBlob(ctx, gx, gy, item.size, item.rot, item.color, item.accent, false);
+                }
+            });
+
+            if (state.waterLevelPct > 1) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(cx, cy, R * 0.96, 0, Math.PI * 2);
+                ctx.clip();
+
+                const fillRatio = Math.min(0.65, (state.waterLevelPct / 100) * 1.45);
+                const waterTopY = cy + R - (R * 2 * fillRatio);
+                const waveAmp = activeRpm > 5 ? 5 : 1.5;
+
+                const wGrad = ctx.createLinearGradient(0, waterTopY, 0, cy + R);
+                wGrad.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+                wGrad.addColorStop(1, 'rgba(2, 132, 199, 0.68)');
+                ctx.fillStyle = wGrad;
+
+                ctx.beginPath();
+                ctx.moveTo(cx - R, waterTopY);
+                for (let x = cx - R; x <= cx + R; x += 12) {
+                    const wy = waterTopY + Math.sin(x * 0.05 + state.waterSwirlAngle * 3) * waveAmp;
+                    ctx.lineTo(x, wy);
+                }
+                ctx.lineTo(cx + R, cy + R);
+                ctx.lineTo(cx - R, cy + R);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            if (state.powerOn && (state.phase === 'FILL' || state.phase === 'RINSE_FILL') && !state.paused) {
+                drawInletWaterJet(ctx, cx, 12, cy + R * 0.4);
+            }
+        }
+
+        function drawDryerDrum(ctx, cx, cy, R, dt) {
+            const isHot = state.powerOn && (state.phase === 'HEATING' || state.phase === 'DRYING');
+            const backGrad = ctx.createRadialGradient(cx, cy, Math.max(0.1, R * 0.1), cx, cy, Math.max(1, R));
+            if (isHot) {
+                backGrad.addColorStop(0, '#7c2d12');
+                backGrad.addColorStop(0.65, '#431407');
+                backGrad.addColorStop(1, '#1c1917');
+            } else {
+                backGrad.addColorStop(0, '#57534e');
+                backGrad.addColorStop(0.65, '#44403c');
+                backGrad.addColorStop(1, '#1c1917');
+            }
+            ctx.fillStyle = backGrad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.fill();
+
+            const activeRpm = state.powerOn ? state.currentRpm : 0;
+            const fluffScale = 1 + (1 - state.moisturePct / 100) * 0.22;
+            const innerBound = R * 0.75;
+
+            state.clothes.forEach((item) => {
+                if (activeRpm > 5) {
+                    const swirlSpeed = (activeRpm / 60) * 1.45 * state.spinDir;
+                    const distFromCenter = Math.hypot(item.fx, item.fy);
+                    if (distFromCenter > 0.42 && item.fy > -0.45) {
+                        const curA = Math.atan2(item.fy, item.fx) + swirlSpeed * dt * 2.4;
+                        item.fx = Math.cos(curA) * 0.68;
+                        item.fy = Math.sin(curA) * 0.68;
+                        item.rot += swirlSpeed * dt * 2.5;
+                    } else {
+                        item.vy += 2.2 * dt;
+                        item.fy += item.vy * dt;
+                        item.fx += (Math.sin(item.shapeSeed + state.drumAngle) * 0.35) * dt;
+                    }
+                } else {
+                    item.vy += 2.2 * dt;
+                    item.fy += item.vy * dt;
+                }
+
+                const rNorm = Math.hypot(item.fx, item.fy);
+                if (rNorm > 0.69) {
+                    item.fx = (item.fx / rNorm) * 0.69;
+                    item.fy = (item.fy / rNorm) * 0.69;
+                    item.vy = 0;
+                }
+
+                const gx = cx + item.fx * innerBound;
+                const gy = cy + item.fy * innerBound;
+                drawGarmentBlob(ctx, gx, gy, item.size * fluffScale, item.rot, item.color, item.accent, false);
+            });
+
+            if (state.powerOn && state.running && !state.paused && (state.phase === 'HEATING' || state.phase === 'DRYING' || state.phase === 'COOLING')) {
+                const isCooling = state.phase === 'COOLING' || state.phase === 'ANTICREASE';
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.strokeStyle = isCooling ? 'rgba(56, 189, 248, 0.45)' : 'rgba(251, 146, 60, 0.52)';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([12, 10]);
+                ctx.lineDashOffset = -performance.now() * 0.06;
+                for (let ring = 0.38; ring <= 0.72; ring += 0.17) {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, R * ring, 0, Math.PI * 1.65);
+                    ctx.stroke();
+                }
+                ctx.setLineDash([]);
+                ctx.restore();
+            }
+        }
+
+        function drawGarmentBlob(ctx, x, y, size, rot, color, accent, pinned) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rot);
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(2, 3, size * 0.68, size * 0.44, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = color;
+            ctx.strokeStyle = pinned ? '#f8fafc' : 'rgba(15, 23, 42, 0.35)';
+            ctx.lineWidth = pinned ? 1.5 : 1;
+            ctx.beginPath();
+            ctx.moveTo(-size * 0.62, -size * 0.22);
+            ctx.quadraticCurveTo(0, -size * 0.52, size * 0.62, -size * 0.18);
+            ctx.quadraticCurveTo(size * 0.72, size * 0.25, size * 0.12, size * 0.44);
+            ctx.quadraticCurveTo(-size * 0.55, size * 0.36, -size * 0.62, -size * 0.22);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = accent;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(-size * 0.35, -size * 0.06);
+            ctx.quadraticCurveTo(0, size * 0.12, size * 0.38, -size * 0.04);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawSoapFoam(ctx, cx, cy, maxR, sudsLevel, swirlAngle) {
+            ctx.save();
+            const count = Math.floor(14 + sudsLevel * 22);
+            for (let i = 0; i < count; i++) {
+                const a = swirlAngle * 0.7 + i * 2.39996;
+                const r = ((i % 7) / 7) * maxR * 0.85;
+                const bx = cx + Math.cos(a) * r;
+                const by = cy + Math.sin(a) * r;
+                const br = (4 + (i % 5) * 2.5) * Math.min(1.2, sudsLevel + 0.35);
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+                ctx.beginPath();
+                ctx.arc(bx, by, br, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawInletWaterJet(ctx, cx, topY, bottomY) {
+            ctx.save();
+            const grad = ctx.createLinearGradient(cx, topY, cx, bottomY);
+            grad.addColorStop(0, 'rgba(224, 242, 254, 0.95)');
+            grad.addColorStop(1, 'rgba(56, 189, 248, 0.25)');
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 8;
+            ctx.setLineDash([10, 6]);
+            ctx.lineDashOffset = -performance.now() * 0.09;
+            ctx.beginPath();
+            ctx.moveTo(cx, topY);
+            ctx.lineTo(cx, bottomY);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function showBanner(kind, title, desc) {
+            const banner = document.getElementById('status-banner');
+            const iconBox = document.getElementById('banner-icon');
+            const titleEl = document.getElementById('banner-title');
+            const descEl = document.getElementById('banner-desc');
+            if (!banner || !iconBox || !titleEl || !descEl) return;
+
+            banner.classList.remove('hidden');
+            titleEl.textContent = title;
+            descEl.textContent = desc;
+
+            if (kind === 'error') {
+                banner.className = 'rounded-2xl p-4 border shadow-sm transition-all bg-rose-50 border-rose-200 text-rose-900';
+                iconBox.className = 'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg bg-rose-100 text-rose-600';
+                iconBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+            } else if (kind === 'warn') {
+                banner.className = 'rounded-2xl p-4 border shadow-sm transition-all bg-amber-50 border-amber-200 text-amber-900';
+                iconBox.className = 'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg bg-amber-100 text-amber-600';
+                iconBox.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i>';
+            } else if (kind === 'success') {
+                banner.className = 'rounded-2xl p-4 border shadow-sm transition-all bg-emerald-50 border-emerald-200 text-emerald-900';
+                iconBox.className = 'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg bg-emerald-100 text-emerald-600';
+                iconBox.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+            } else {
+                banner.className = 'rounded-2xl p-4 border shadow-sm transition-all bg-sky-50 border-sky-200 text-sky-900';
+                iconBox.className = 'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg bg-sky-100 text-sky-600';
+                iconBox.innerHTML = '<i class="fa-solid fa-circle-info"></i>';
+            }
+        }
+
+        function dismissBanner() {
+            const banner = document.getElementById('status-banner');
+            if (banner) banner.classList.add('hidden');
+        }
+
+        function updateUI() {
+            const isTop = state.machineType === 'topload';
+            const isFront = state.machineType === 'frontload';
+            const isDryer = state.machineType === 'dryer';
+
+            const bypassBtn = document.getElementById('btn-lid-bypass');
+            const bypassLbl = document.getElementById('lbl-lid-bypass');
+            if (bypassBtn && bypassLbl) {
+                bypassLbl.textContent = state.lidSwitchBypass ? 'Cắm chốt nắp: ĐANG CẮM' : 'Cắm chốt nắp: Chưa cắm';
+                bypassBtn.className = state.lidSwitchBypass
+                    ? 'col-span-2 py-1.5 px-2 rounded-lg bg-amber-500 text-slate-950 border border-amber-400 text-[10px] font-extrabold flex items-center justify-center gap-1 transition'
+                    : 'col-span-2 py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[10px] font-bold flex items-center justify-center gap-1 transition';
+            }
+
+            const valveBtn = document.getElementById('btn-water-valve');
+            const valveLbl = document.getElementById('lbl-water-valve');
+            if (valveBtn && valveLbl) {
+                valveLbl.textContent = state.waterValveLocked ? 'Mở khóa nước' : 'Khóa nước';
+                valveBtn.className = state.waterValveLocked
+                    ? 'py-1.5 px-2 rounded-lg bg-rose-600 text-white border border-rose-500 text-[10px] font-bold flex items-center justify-center gap-1 transition'
+                    : 'py-1.5 px-2 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[10px] font-bold flex items-center justify-center gap-1 transition';
+            }
+
+            const cordBtn = document.getElementById('btn-unplug-cord');
+            const cordLbl = document.getElementById('lbl-unplug-cord');
+            if (cordBtn && cordLbl) {
+                if (!state.powerOn && state.resumeOnPowerRestore) {
+                    cordLbl.textContent = 'Cắm lại điện';
+                    cordBtn.className = 'py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-500 text-[10px] font-bold flex items-center justify-center gap-1 transition';
+                } else {
+                    cordLbl.textContent = 'Rút dây điện';
+                    cordBtn.className = 'py-1.5 px-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold flex items-center justify-center gap-1 transition';
+                }
+            }
+
+            const headerIcon = document.getElementById('header-machine-icon');
+            const headerTitle = document.getElementById('header-title');
+            const headerSub = document.getElementById('header-subtitle');
+            const chassis = document.getElementById('washer-chassis');
+            const chassisBrand = document.getElementById('chassis-brand');
+            const chassisCap = document.getElementById('chassis-cap');
+            const viewTag = document.getElementById('chassis-view-tag');
+
+            if (isTop) {
+                if (headerIcon) headerIcon.className = 'fa-solid fa-arrows-up-down text-lg';
+                if (headerTitle) headerTitle.textContent = 'LG AI DD™ Inverter 12kg (TX2312DT3O)';
+                if (headerSub) headerSub.textContent = 'Máy giặt lồng đứng LG AI DD™ Inverter 12kg màu đen • TX2312DT3O';
+                if (chassis) chassis.className = 'washer-body chassis-black w-full max-w-[520px] rounded-[2.2rem] p-4 sm:p-5 flex flex-col justify-between relative will-change-transform';
+                if (chassisBrand) chassisBrand.textContent = 'LG AI DD™';
+                if (chassisCap) chassisCap.textContent = '12.0 KG • TX2312DT3O';
+                if (viewTag) viewTag.innerHTML = state.showMotorView
+                    ? '<i class="fa-solid fa-gears mr-1 text-amber-400"></i>Mặt cắt động cơ'
+                    : '<i class="fa-solid fa-eye mr-1 text-cyan-400"></i>Góc nhìn trên xuống';
+            } else if (isFront) {
+                if (headerIcon) headerIcon.className = 'fa-solid fa-compact-disc text-lg';
+                if (headerTitle) headerTitle.textContent = 'LG AI DD™ 2.0 Inverter 12kg';
+                if (headerSub) headerSub.textContent = 'Máy giặt lồng ngang LG AI DD™ 2.0 Inverter 12kg màu đen';
+                if (chassis) chassis.className = 'washer-body chassis-black w-full max-w-[520px] rounded-[2.2rem] p-4 sm:p-5 flex flex-col justify-between relative will-change-transform';
+                if (chassisBrand) chassisBrand.textContent = 'LG AI DD™ 2.0';
+                if (chassisCap) chassisCap.textContent = '12.0 KG • FRONT LOAD';
+                if (viewTag) viewTag.innerHTML = state.showMotorView
+                    ? '<i class="fa-solid fa-gears mr-1 text-amber-400"></i>Mặt cắt động cơ'
+                    : '<i class="fa-solid fa-eye mr-1 text-cyan-400"></i>Góc nhìn trực diện';
+            } else {
+                if (headerIcon) headerIcon.className = 'fa-solid fa-wind text-lg';
+                if (headerTitle) headerTitle.textContent = 'LG AI DUAL Inverter Heat Pump™ 12kg';
+                if (headerSub) headerSub.textContent = 'Máy sấy LG AI DUAL Inverter Heat Pump™ 12kg màu trắng';
+                if (chassis) chassis.className = 'washer-body chassis-white w-full max-w-[520px] rounded-[2.2rem] p-4 sm:p-5 flex flex-col justify-between relative will-change-transform';
+                if (chassisBrand) chassisBrand.textContent = 'LG DUAL INVERTER';
+                if (chassisCap) chassisCap.textContent = '12.0 KG • HEAT PUMP';
+                if (viewTag) viewTag.innerHTML = state.showMotorView
+                    ? '<i class="fa-solid fa-gears mr-1 text-amber-400"></i>Mặt cắt bơm nhiệt'
+                    : '<i class="fa-solid fa-eye mr-1 text-orange-500"></i>Buồng sấy bơm nhiệt';
+            }
+
+            const modeBtns = {
+                topload: document.getElementById('mode-topload'),
+                frontload: document.getElementById('mode-frontload'),
+                dryer: document.getElementById('mode-dryer')
+            };
+            Object.entries(modeBtns).forEach(([k, btn]) => {
+                if (!btn) return;
+                btn.className = (k === state.machineType)
+                    ? 'px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg bg-zinc-900 text-white shadow-sm flex items-center gap-1.5 transition'
+                    : 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:bg-slate-200/70 flex items-center gap-1.5 transition';
+            });
+
+            const washerSide = document.getElementById('washer-side-panel');
+            const dryerSide = document.getElementById('dryer-side-panel');
+            if (washerSide && dryerSide) {
+                washerSide.classList.toggle('hidden', isDryer);
+                dryerSide.classList.toggle('hidden', !isDryer);
+            }
+
+            const setBar = (idPct, idBar, val) => {
+                const pct = Math.max(0, Math.min(100, Math.round(val)));
+                const pEl = document.getElementById(idPct);
+                const bEl = document.getElementById(idBar);
+                if (pEl) pEl.textContent = `${pct}%`;
+                if (bEl) bEl.style.width = `${pct}%`;
+            };
+            setBar('detergent-pct', 'detergent-level-bar', state.detergentPct);
+            setBar('softener-pct', 'softener-level-bar', state.softenerPct);
+            setBar('prewash-pct', 'prewash-level-bar', state.prewashPct);
+            setBar('condenser-pct', 'condenser-level-bar', state.condenserPct);
+            setBar('lint-pct', 'lint-level-bar', state.lintPct);
+
+            const ezBtn = document.getElementById('btn-ezdispense');
+            if (ezBtn) {
+                ezBtn.textContent = state.ezDispense ? 'BẬT' : 'TẮT';
+                ezBtn.className = state.ezDispense
+                    ? 'px-2 py-1 rounded-lg bg-cyan-500 text-slate-950 text-[10px] font-extrabold transition'
+                    : 'px-2 py-1 rounded-lg bg-slate-700 text-slate-300 text-[10px] font-bold transition';
+            }
+
+            const lidEl = document.getElementById('glass-lid');
+            const lidIcon = document.getElementById('lid-center-icon');
+            const lidText = document.getElementById('lid-center-text');
+            const btnLidIcon = document.getElementById('btn-lid-icon');
+            const btnLidText = document.getElementById('btn-lid-text');
+
+            if (lidEl) {
+                lidEl.classList.toggle('front-door', isFront || isDryer);
+                lidEl.classList.toggle('open', state.lidOpen);
+            }
+            if (state.lidLocked && state.running && !state.paused && state.powerOn) {
+                if (lidIcon) lidIcon.className = 'fa-solid fa-lock text-rose-400';
+                if (lidText) lidText.textContent = 'Đang khóa an toàn';
+            } else if (state.lidOpen) {
+                if (lidIcon) lidIcon.className = 'fa-solid fa-door-open text-amber-300';
+                if (lidText) lidText.textContent = 'Đang mở • Bấm để đóng';
+            } else {
+                if (lidIcon) lidIcon.className = 'fa-solid fa-hand-pointer text-cyan-300';
+                if (lidText) lidText.textContent = (isFront || isDryer) ? 'Bấm để mở cửa' : 'Bấm để mở nắp';
+            }
+
+            if (btnLidIcon) {
+                btnLidIcon.className = state.lidOpen ? 'fa-solid fa-door-closed text-emerald-600' : 'fa-solid fa-door-open text-sky-600';
+            }
+            if (btnLidText) {
+                btnLidText.textContent = state.lidOpen
+                    ? ((isFront || isDryer) ? 'Đóng cửa máy' : 'Đóng nắp máy')
+                    : ((isFront || isDryer) ? 'Mở cửa máy' : 'Mở nắp máy');
+            }
+
+            const motorBtn = document.getElementById('btn-motor-view');
+            const xrayHud = document.getElementById('xray-hud-badge');
+            const xrayHudText = document.getElementById('xray-hud-text');
+            const diagBox = document.getElementById('motor-diagnostics-box');
+            if (motorBtn) {
+                motorBtn.className = state.showMotorView
+                    ? 'px-3 py-1.5 rounded-xl bg-indigo-600 text-white border border-indigo-500 text-xs font-bold flex items-center gap-1.5 shadow-sm transition'
+                    : 'px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition';
+            }
+            if (xrayHud) xrayHud.classList.toggle('hidden', !state.showMotorView);
+            if (xrayHudText) {
+                const rpmDisp = state.powerOn ? Math.round(state.currentRpm) : 0;
+                xrayHudText.textContent = isDryer
+                    ? `DUAL INVERTER HEAT PUMP • ${Math.round(state.instantWatts)}W • ${Math.round(state.drumTempC)}°C`
+                    : `DIRECT DRIVE INVERTER • ${Math.round(state.instantWatts)}W • ${rpmDisp} RPM`;
+            }
+            if (diagBox) {
+                diagBox.classList.toggle('hidden', !state.showMotorView);
+                const wEl = document.getElementById('diag-watts');
+                const hzEl = document.getElementById('diag-hz');
+                const tEl = document.getElementById('diag-motor-temp');
+                const activeRpm = state.powerOn ? state.currentRpm : 0;
+                if (wEl) wEl.textContent = `${Math.round(state.instantWatts)} W`;
+                if (hzEl) hzEl.textContent = `${Math.round((activeRpm / 1400) * 120)} Hz`;
+                if (tEl) tEl.textContent = `${Math.round(state.motorTempC)}°C`;
+            }
+
+            const ledOffMask = document.getElementById('led-off-mask');
+            const btnPower = document.getElementById('btn-power');
+            const btnStart = document.getElementById('btn-start');
+            const startIcon = document.getElementById('start-icon');
+            const startLabel = document.getElementById('start-label');
+
+            if (ledOffMask) ledOffMask.classList.toggle('hidden', state.powerOn);
+            if (btnPower) {
+                btnPower.className = state.powerOn
+                    ? 'panel-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-rose-600 border-2 border-rose-400 flex items-center justify-center text-white shadow-lg shadow-rose-600/30'
+                    : 'panel-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-slate-800 border-2 border-slate-600 flex items-center justify-center text-slate-400 hover:text-white shadow-lg';
+            }
+
+            if (btnStart && startIcon && startLabel) {
+                if (!state.powerOn) {
+                    btnStart.className = 'panel-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-slate-800 border-2 border-slate-700 flex items-center justify-center text-slate-600 shadow-lg';
+                    startIcon.className = 'fa-solid fa-play text-lg sm:text-xl ml-0.5';
+                    startLabel.textContent = 'Khởi động';
+                } else if (state.running && !state.paused) {
+                    btnStart.className = 'panel-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-amber-500 border-2 border-amber-300 flex items-center justify-center text-slate-950 shadow-lg shadow-amber-500/30';
+                    startIcon.className = 'fa-solid fa-pause text-lg sm:text-xl';
+                    startLabel.textContent = 'Tạm dừng';
+                } else {
+                    btnStart.className = 'panel-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-emerald-500 border-2 border-emerald-300 flex items-center justify-center text-slate-950 shadow-lg shadow-emerald-500/30';
+                    startIcon.className = 'fa-solid fa-play text-lg sm:text-xl ml-0.5';
+                    startLabel.textContent = state.paused ? 'Tiếp tục' : 'Khởi động';
+                }
+            }
+
+            const progs = getProgramsMap();
+            const curProg = progs[state.programKey] || Object.values(progs)[0];
+            const hintEl = document.getElementById('program-hint');
+            if (hintEl && curProg) hintEl.textContent = curProg.hint;
+
+            document.querySelectorAll('.prog-btn').forEach(btn => {
+                const active = btn.getAttribute('data-prog') === state.programKey;
+                const dot = btn.querySelector('.indicator');
+                if (active) {
+                    btn.className = 'prog-btn panel-btn py-2 px-2 rounded-xl bg-sky-600/30 border border-sky-400 text-xs font-bold text-cyan-200 text-left flex items-center gap-1.5 shadow-sm';
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-cyan-400 indicator shrink-0';
+                } else {
+                    btn.className = 'prog-btn panel-btn py-2 px-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-medium text-slate-300 text-left flex items-center gap-1.5';
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-600 indicator shrink-0';
+                }
+            });
+
+            const lblTurbo = document.getElementById('lbl-turbowash');
+            if (lblTurbo) {
+                if (isTop) {
+                    const topTechLabels = {
+                        all: 'WF+TD+Jet',
+                        waveforce: 'WaveForce',
+                        turbodrum: 'TurboDrum',
+                        jetspray: 'JetSpray',
+                        off: 'Phun tắt'
+                    };
+                    lblTurbo.textContent = topTechLabels[state.topWashTech] || 'JetSpray';
+                } else {
+                    lblTurbo.textContent = 'TurboWash';
+                }
+            }
+            const lblDelay = document.getElementById('lbl-delay');
+            if (lblDelay) lblDelay.textContent = state.delayHours > 0 ? `Hẹn ${state.delayHours}h` : 'Hẹn giờ';
+
+            const setFeatureStyle = (id, active, activeClass) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.className = active
+                    ? `panel-btn py-1.5 px-1 rounded-xl border text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 ${activeClass}`
+                    : 'panel-btn py-1.5 px-1 rounded-xl bg-slate-800/90 border border-slate-700 text-[10px] font-semibold text-slate-300 flex flex-col items-center justify-center gap-0.5';
+            };
+            setFeatureStyle('btn-turbowash', state.turboWash && !isDryer, 'bg-cyan-950/80 border-cyan-400 text-cyan-200');
+            setFeatureStyle('btn-steam', state.steamPlus && !isDryer, 'bg-rose-950/80 border-rose-400 text-rose-200');
+            setFeatureStyle('btn-prewash-opt', state.preWashOpt && !isDryer, 'bg-amber-950/80 border-amber-400 text-amber-200');
+            setFeatureStyle('btn-intensive-opt', state.intensiveOpt && !isDryer, 'bg-orange-950/80 border-orange-400 text-orange-200');
+            setFeatureStyle('btn-crease-opt', state.creaseCare && !isDryer, 'bg-teal-950/80 border-teal-400 text-teal-200');
+            setFeatureStyle('btn-delay', state.delayHours > 0, 'bg-amber-950/80 border-amber-400 text-amber-200');
+            setFeatureStyle('btn-child-lock', state.childLock, 'bg-purple-950/80 border-purple-400 text-purple-200');
+
+            const lbl1 = document.getElementById('lbl-param-1');
+            const val1 = document.getElementById('val-param-1');
+            const lbl2 = document.getElementById('lbl-param-2');
+            const valWash = document.getElementById('val-wash');
+            const lbl3 = document.getElementById('lbl-param-3');
+            const valRinse = document.getElementById('val-rinse');
+            const lbl4 = document.getElementById('lbl-param-4');
+            const valSpin = document.getElementById('val-spin');
+
+            if (isTop) {
+                if (lbl1) lbl1.textContent = 'Mức nước';
+                if (val1) val1.textContent = WATER_LEVELS[state.param1Idx % WATER_LEVELS.length].label;
+                if (lbl2) lbl2.textContent = 'Giặt (phút)';
+                if (valWash) valWash.textContent = `${WASH_TIMES[state.washIdx]} phút`;
+                if (lbl3) lbl3.textContent = 'Số lần xả (≤10)';
+                if (valRinse) valRinse.textContent = `${Math.min(MAX_RINSE_COUNT, RINSE_COUNTS[state.rinseIdx % RINSE_COUNTS.length])} lần`;
+                if (lbl4) lbl4.textContent = 'Tốc độ vắt';
+                if (valSpin) valSpin.textContent = TOP_SPIN_SPEEDS[state.spinIdx % TOP_SPIN_SPEEDS.length].label;
+            } else if (isFront) {
+                if (lbl1) lbl1.textContent = 'Nhiệt độ';
+                if (val1) val1.textContent = WATER_TEMPS[state.param1Idx % WATER_TEMPS.length].label;
+                if (lbl2) lbl2.textContent = 'Giặt (phút)';
+                if (valWash) valWash.textContent = `${WASH_TIMES[state.washIdx]} phút`;
+                if (lbl3) lbl3.textContent = 'Số lần xả (≤10)';
+                if (valRinse) valRinse.textContent = `${Math.min(MAX_RINSE_COUNT, RINSE_COUNTS[state.rinseIdx % RINSE_COUNTS.length])} lần`;
+                if (lbl4) lbl4.textContent = 'Tốc độ vắt';
+                if (valSpin) valSpin.textContent = FRONT_SPIN_SPEEDS[state.spinIdx % FRONT_SPIN_SPEEDS.length].label;
+            } else {
+                if (lbl1) lbl1.textContent = 'Mức độ khô';
+                if (val1) val1.textContent = DRY_LEVELS[state.param1Idx % DRY_LEVELS.length].label;
+                if (lbl2) lbl2.textContent = 'Thời gian sấy';
+                if (valWash) valWash.textContent = `${WASH_TIMES[state.washIdx] * 3} phút`;
+                if (lbl3) lbl3.textContent = 'Nhiệt độ sấy';
+                if (valRinse) valRinse.textContent = DRY_TEMPS[state.rinseIdx % DRY_TEMPS.length].label;
+                if (lbl4) lbl4.textContent = 'Chống nhăn';
+                if (valSpin) valSpin.textContent = ANTI_CREASE_OPTS[state.spinIdx % ANTI_CREASE_OPTS.length].label;
+            }
+
+            const ledLock = document.getElementById('led-lock');
+            const ledLidOpen = document.getElementById('led-lid-open');
+            const ledSoap = document.getElementById('led-soap');
+            const ledTempBadge = document.getElementById('led-temp-badge');
+            const ledTempVal = document.getElementById('led-temp-val');
+            const ledWeight = document.getElementById('led-weight');
+            const ledStage = document.getElementById('led-stage-label');
+            const ledProg = document.getElementById('led-program-name');
+            const ledTime = document.getElementById('led-time');
+            const ledUnit = document.getElementById('led-unit');
+
+            if (ledLock) ledLock.className = state.lidLocked ? 'text-rose-400 transition' : 'text-slate-600 transition';
+            if (ledLidOpen) ledLidOpen.className = state.lidOpen ? 'text-amber-400 transition' : 'text-slate-600 transition';
+            if (ledSoap) ledSoap.className = (state.detergentPct > 5 || state.ezDispense) ? 'text-sky-400 transition' : 'text-rose-500 transition';
+            if (ledWeight) ledWeight.textContent = `${state.weightKg.toFixed(1)} KG`;
+
+            if (ledTempBadge && ledTempVal) {
+                if (isFront) {
+                    ledTempBadge.classList.remove('hidden');
+                    ledTempVal.textContent = WATER_TEMPS[state.param1Idx % WATER_TEMPS.length].label;
+                } else if (isDryer) {
+                    ledTempBadge.classList.remove('hidden');
+                    ledTempVal.textContent = `${Math.round(state.drumTempC)}°C`;
+                } else {
+                    ledTempBadge.classList.add('hidden');
+                }
+            }
+
+            if (ledProg && curProg) ledProg.textContent = curProg.name;
+
+            const remainingSec = Math.max(0, Math.ceil(state.totalCycleSec - state.elapsedCycleSec));
+            const displayMins = state.phase === 'DONE' ? 0 : Math.max(1, Math.ceil(remainingSec / 3));
+
+            const phaseInfoMap = {
+                IDLE:         { label: 'SẴN SÀNG',    activity: state.powerOn ? 'Chờ bấm Khởi động' : 'Máy đang tắt / Rút dây điện', step: -1 },
+                SENSING:      { label: 'AI DD™ CẢM BIẾN', activity: `Phân tích ${state.weightKg}kg (${state.detectedFabric})`, step: 0 },
+                FILL:         { label: 'CẤP NƯỚC',    activity: 'Đang cấp nước & hòa tan nước giặt', step: 0 },
+                WASH:         { label: 'ĐANG GIẶT',   activity: `${state.active6Motion} (${Math.round(state.currentRpm)} RPM)`, step: 1 },
+                DRAIN:        { label: 'XẢ NƯỚC',     activity: 'Đang bơm xả nước thải', step: 2 },
+                RINSE_FILL:   { label: `XẢ LẦN ${state.currentRinseNum}`, activity: 'Đang cấp nước sạch xả vải', step: 2 },
+                RINSE_AGITATE:{ label: `XẢ LẦN ${state.currentRinseNum}`, activity: 'Đang đảo xả làm sạch bọt', step: 2 },
+                SPIN:         { label: 'VẮT LY TÂM',  activity: `Vắt tốc độ cao ${Math.round(state.currentRpm)} RPM`, step: 3 },
+                HEATING:      { label: 'LÀM NÓNG',    activity: `Bơm nhiệt gia nhiệt (${Math.round(state.drumTempC)}°C)`, step: 1 },
+                DRYING:       { label: 'ĐANG SẤY',    activity: `Sấy khí nóng • Độ ẩm còn ${Math.round(state.moisturePct)}%`, step: 2 },
+                COOLING:      { label: 'LÀM NGUỘI',   activity: 'Thổi khí mát giảm nhăn sợi vải', step: 3 },
+                ANTICREASE:   { label: 'CHỐNG NHĂN',  activity: 'Đảo nhẹ chống nhăn sau sấy', step: 3 },
+                DONE:         { label: 'HOÀN TẤT',    activity: isDryer ? 'Sấy xong • Quần áo khô ráo' : 'Giặt xong • Sẵn sàng lấy đồ', step: 4 }
+            };
+
+            const pInfo = phaseInfoMap[state.phase] || phaseInfoMap.IDLE;
+            const actEl = document.getElementById('detailed-activity');
+            if (actEl) actEl.textContent = !state.powerOn && state.resumeOnPowerRestore
+                ? 'Đã rút dây điện • Chờ có điện lại để giặt tiếp'
+                : pInfo.activity;
+
+            const aiBadge = document.getElementById('ai-motion-badge');
+            if (aiBadge) {
+                aiBadge.textContent = (state.powerOn && state.running)
+                    ? `6 Motion: ${state.active6Motion.split('(')[0].trim()}`
+                    : `AI DD™: ${state.detectedFabric}`;
+            }
+
+            if (state.errorCode) {
+                if (ledStage) {
+                    ledStage.textContent = `MÃ LỖI ${state.errorCode}`;
+                    ledStage.className = 'text-[11px] sm:text-xs font-bold text-rose-400 uppercase tracking-wide animate-pulse';
+                }
+                if (ledTime) {
+                    ledTime.textContent = state.errorCode;
+                    ledTime.className = 'font-led text-2xl sm:text-3xl font-extrabold text-rose-400 led-glow-red tracking-wider';
+                }
+                if (ledUnit) ledUnit.textContent = 'lỗi';
+            } else {
+                if (ledStage) {
+                    ledStage.textContent = state.paused ? 'TẠM DỪNG' : pInfo.label;
+                    ledStage.className = state.paused
+                        ? 'text-[11px] sm:text-xs font-bold text-amber-400 uppercase tracking-wide'
+                        : 'text-[11px] sm:text-xs font-bold text-cyan-400 uppercase tracking-wide';
+                }
+                if (ledTime) {
+                    ledTime.textContent = String(displayMins).padStart(2, '0');
+                    ledTime.className = 'font-led text-2xl sm:text-3xl font-extrabold text-cyan-300 led-glow-cyan tracking-wider';
+                }
+                if (ledUnit) ledUnit.textContent = 'phút';
+            }
+
+            const pct = state.phase === 'DONE'
+                ? 100
+                : Math.min(99, Math.round((state.elapsedCycleSec / Math.max(1, state.totalCycleSec)) * 100));
+            const pctEl = document.getElementById('overall-progress-pct');
+            const lineEl = document.getElementById('stepper-line');
+            if (pctEl) pctEl.textContent = `${pct}%`;
+            if (lineEl) lineEl.style.width = `${state.phase === 'DONE' ? 100 : Math.max(0, (pInfo.step / 4) * 100)}%`;
+
+            for (let i = 0; i < 5; i++) {
+                const iconEl = document.getElementById(`step-icon-${i}`);
+                if (!iconEl) continue;
+                if (i < pInfo.step || state.phase === 'DONE') {
+                    iconEl.className = 'step-circle w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold border-2 border-white shadow';
+                } else if (i === pInfo.step && state.powerOn) {
+                    iconEl.className = 'step-circle w-8 h-8 rounded-full bg-sky-600 text-white flex items-center justify-center text-xs font-bold border-2 border-white shadow ring-4 ring-sky-200';
+                } else {
+                    iconEl.className = 'step-circle w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs font-bold border-2 border-white shadow';
+                }
+            }
+
+            const stat1Header = document.getElementById('stat-card-1-header');
+            const statWaterPct = document.getElementById('stat-water-pct');
+            const statWaterBar = document.getElementById('stat-water-bar');
+            const statWaterRow = document.getElementById('stat-water-used-row');
+
+            if (isDryer) {
+                if (stat1Header) stat1Header.innerHTML = '<span>Độ ẩm đồ sấy</span><i class="fa-solid fa-temperature-half text-orange-500"></i>';
+                if (statWaterPct) statWaterPct.textContent = `${Math.round(state.moisturePct)}%`;
+                if (statWaterBar) {
+                    statWaterBar.className = 'h-full bg-orange-500 transition-all duration-200';
+                    statWaterBar.style.width = `${Math.max(0, Math.min(100, state.moisturePct))}%`;
+                }
+                if (statWaterRow) statWaterRow.innerHTML = `<span>Nhiệt buồng: <b>${Math.round(state.drumTempC)}°C</b></span>`;
+            } else {
+                if (stat1Header) stat1Header.innerHTML = '<span>Mực nước lồng</span><i class="fa-solid fa-droplet text-sky-500"></i>';
+                if (statWaterPct) statWaterPct.textContent = `${Math.round(state.waterLevelPct)}%`;
+                if (statWaterBar) {
+                    statWaterBar.className = 'h-full bg-sky-500 transition-all duration-200';
+                    statWaterBar.style.width = `${Math.max(0, Math.min(100, state.waterLevelPct))}%`;
+                }
+                if (statWaterRow) statWaterRow.innerHTML = `<span id="stat-water-used">${state.waterUsedLiters.toFixed(1)}</span> Lít nước`;
+            }
+
+            const statRpm = document.getElementById('stat-rpm');
+            const statDir = document.getElementById('stat-direction');
+            const statWeight = document.getElementById('stat-weight');
+            const statLoadStatus = document.getElementById('stat-load-status');
+            const statPower = document.getElementById('stat-power-used');
+
+            const activeRpm = state.powerOn ? state.currentRpm : 0;
+            if (statRpm) statRpm.textContent = String(Math.round(activeRpm));
+            if (statDir) {
+                if (activeRpm <= 5) statDir.textContent = 'Đứng yên';
+                else if (state.phase === 'SPIN') statDir.textContent = 'Quay ly tâm 1 chiều';
+                else statDir.textContent = state.spinDir > 0 ? 'Quay cùng chiều kim đồng hồ' : 'Đảo ngược chiều kim đồng hồ';
+            }
+            if (statWeight) statWeight.textContent = state.weightKg.toFixed(1);
+            if (statLoadStatus) {
+                if (state.weightKg > state.maxWeightKg) {
+                    statLoadStatus.textContent = `Vượt tải (>${state.maxWeightKg}kg - Lỗi UE)`;
+                    statLoadStatus.className = 'text-[11px] text-rose-600 font-bold mt-1';
+                } else if (state.weightKg >= 9.0) {
+                    statLoadStatus.textContent = 'Tải nặng (Gần tối đa 12kg)';
+                    statLoadStatus.className = 'text-[11px] text-amber-700 font-semibold mt-1';
+                } else {
+                    statLoadStatus.textContent = 'Mức tải tiêu chuẩn';
+                    statLoadStatus.className = 'text-[11px] text-amber-700 mt-1';
+                }
+            }
+            if (statPower) statPower.textContent = state.powerUsedKwh.toFixed(2);
+        }
+
+        let lastFrameTime = performance.now();
+        let lastUiSyncTime = 0;
+
+        function mainLoop(now) {
+            const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            if (!state.powerOn) {
+                state.running = false;
+                state.paused = false;
+                state.currentRpm = 0;
+                audio.stopAll();
+                updateDispenserFlowUI(false);
+            } else {
+                advanceCycle(dt);
+            }
+
+            updatePhysicsAndDraw(dt);
+            applyChassisVibration(now);
+
+            if (now - lastUiSyncTime > 125) {
+                lastUiSyncTime = now;
+                updateUI();
+            }
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        function initApp() {
+            resizeCanvas();
+            initClothes(6);
+            renderProgramButtons();
+            state.totalCycleSec = computeTotalDurationSec();
+            updateUI();
+            lastFrameTime = performance.now();
+            requestAnimationFrame(mainLoop);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>
