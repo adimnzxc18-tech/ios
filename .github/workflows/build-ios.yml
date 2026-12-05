@@ -13,7 +13,13 @@ jobs:
           npx cap add ios
           npx cap sync ios
       - run: |
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CONFIGURATION_BUILD_DIR=$PWD/build build
+          xcodebuild -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CONFIGURATION_BUILD_DIR=$PWD/build \
+            build
       - run: |
           cd build
           zip -r ../App-iOS.zip App.app
